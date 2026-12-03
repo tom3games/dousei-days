@@ -49,7 +49,7 @@ window.DS_DATA = (function () {
       note: '登場する人物は架空です', setupT: '同棲のきまり', you: 'あなた', them: '相手', male: '男', female: '女', house: '家事', money: 'お金', youHold: 'あなたが持つ', wari: n => `${n}割`, go: 'このきまりで住みはじめる',
       dayN: n => `${n}日目`, date: (mo, d) => `${mo}月${d}日`, gauge: 'あなたの余裕', split: (a, b) => `家事 あなた${a}割 ／ お金 あなた${b}割`, fast: '早送り', world: '世間の目',
       endDays: n => `同棲 ${n}日`, promise: '約束', actual: '実際', memories: '思い出', again: 'もう一回', post: 'Xでポスト', youWere: (a, b) => `あなた（${a}）と${b}`,
-      share: (n, end, a, b) => `同棲、何日もつ？で${n}日、結末は「${end}」でした。家事は約束${a}割、実際${b}割。 #同棲何日もつ`,
+      share: (n, end, a, b) => `同棲、何日もつ？で${n}日、結末は「${end}」でした。家事は約束${a}割、実際${b}割。 #同棲何日もつ #同棲シミュレーター`,
       saved: '画像を保存しました。Xの投稿に添えてください', chooseHint: 'どうする？',
     },
     en: {
@@ -58,7 +58,7 @@ window.DS_DATA = (function () {
       note: 'Everyone here is fictional', setupT: 'House Rules', you: 'You', them: 'Partner', male: 'Man', female: 'Woman', house: 'Chores', money: 'Money', youHold: 'you carry', wari: n => `${n * 10}%`, go: 'Move in with these rules',
       dayN: n => `Day ${n}`, date: (mo, d) => `${['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mo]} ${d}`, gauge: 'Your energy', split: (a, b) => `Chores: you ${a * 10}% / Money: you ${b * 10}%`, fast: 'Faster', world: 'The world says',
       endDays: n => `${n} days together`, promise: 'Promised', actual: 'Actually', memories: 'Moments', again: 'Again', post: 'Post on X', youWere: (a, b) => `You (${a}) and ${b}`,
-      share: (n, end, a, b) => `Living Together: How Long? ${n} days, ending: "${end}". Chores promised ${a * 10}%, actually ${b * 10}%. #同棲何日もつ`,
+      share: (n, end, a, b) => `Living Together: How Long? ${n} days, ending: "${end}". Chores promised ${a * 10}%, actually ${b * 10}%. #同棲何日もつ #同棲シミュレーター`,
       saved: 'Image saved. Attach it to your post on X', chooseHint: 'What do you do?',
     },
   }

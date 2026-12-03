@@ -125,11 +125,11 @@ await t('結末: 半々で1年もつと最後の選択。プロポーズ・こ�
   }
   expect(out[0].day === 360 && ['marry', 'notyet', 'breakup'].includes(out[0].end) && out[1].end === 'stay' && out[2].end === 'apart', JSON.stringify(out)); return Object.values(out).map(x => x.end)
 })
-await t('結果: 同棲N日・結末の判子・約束と実際・思い出3つ・共有の画像1080x1350・文に #同棲何日もつ', async () => {
+await t('結果: 同棲N日・結末の判子・約束と実際・思い出3つ・共有の画像1080x1350・文に #同棲何日もつ #同棲シミュレーター', async () => {
   await p.waitForTimeout(900)
   const r = await p.evaluate(async () => { const b = await window.__dsShare(); const bm = b && await createImageBitmap(b); return { days: document.querySelector('#eDays').textContent, stamp: document.querySelector('#eStamp').textContent, stampIn: document.querySelector('#eStamp').classList.contains('in'), hP: document.querySelector('#hP').textContent, hA: document.querySelector('#hA').textContent, mem: document.querySelectorAll('#eMem div').length, img: bm ? [bm.width, bm.height] : null, photo: getComputedStyle(document.querySelector('#ePhoto')).backgroundImage } })
   const share = await p.evaluate(async () => { const o = window.open, got = []; window.open = u => { got.push(decodeURIComponent(u)); return null }; document.querySelector('#bPost').click(); await new Promise(r => setTimeout(r, 500)); window.open = o; return got[0] || '' })
-  expect(/同棲 \d+日/.test(r.days) && r.stamp && r.stampIn && /割/.test(r.hP) && /割/.test(r.hA) && r.mem === 3 && r.img && r.img[0] === 1080 && r.img[1] === 1350 && /end_\w+\.webp/.test(r.photo) && /#同棲何日もつ/.test(share) && /tom3games\.com\/play\/dousei-days/.test(share), JSON.stringify({ r, share: share.slice(0, 140) }))
+  expect(/同棲 \d+日/.test(r.days) && r.stamp && r.stampIn && /割/.test(r.hP) && /割/.test(r.hA) && r.mem === 3 && r.img && r.img[0] === 1080 && r.img[1] === 1350 && /end_\w+\.webp/.test(r.photo) && /#同棲何日もつ #同棲シミュレーター/.test(share) && /tom3games\.com\/play\/dousei-days/.test(share), JSON.stringify({ r, share: share.slice(0, 140) }))
   await p.screenshot({ path: ROOT + '/shots/end.png' }); return r.stamp
 })
 await t('もう一回はきまりの画面に戻り、前のきまりが残っている', async () => {
