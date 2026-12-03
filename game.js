@@ -47,7 +47,7 @@ window.__jsUp = true
     $('#bAgain').textContent = u.again; $('#bPost').setAttribute('aria-label', u.post); $('#thP').textContent = u.promise; $('#thA').textContent = u.actual; $('#tdH').textContent = u.house; $('#tdM').textContent = u.money
     $('#howT').textContent = u.howto; $('#howBtn').textContent = u.close; $('#howNote').textContent = u.note; $('#loadT').textContent = u.load
     $('#howBody').innerHTML = ''; for (const s of u.how) { const li = document.createElement('li'); li.textContent = s; $('#howBody').appendChild(li) }
-    document.title = L === 'ja' ? '同棲、何日もつ？ | 家事とお金の分担で1年を早送りする同棲シミュレーター' : 'Living Together: How Long?'
+    document.title = L === 'ja' ? '同棲、何日もつ？ | 家事とお金の分担で1年を早送りする同棲シミュレーション' : 'Living Together: How Long?'
     renderSetup(); if (st && !$('#vPlay').hidden) hud(); if (!$('#vEnd').hidden && st) renderEnd(true)
   }
   $('#bLang').onclick = () => { L = L === 'ja' ? 'en' : 'ja'; save.lang = L; store(); applyLang() }
