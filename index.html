@@ -10,12 +10,12 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="同棲、何日もつ？">
 <meta property="og:description" content="家事とお金、どっちが持つ？ 同棲の1年を早送りで見る。結婚か、置き手紙か。">
-<meta property="og:image" content="https://tom3games.com/play/dousei-days/og.png?v=1">
+<meta property="og:image" content="https://tom3games.com/play/dousei-days/og.png?v=2">
 <meta property="og:url" content="https://tom3games.com/play/dousei-days/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="同棲、何日もつ？">
 <meta name="twitter:description" content="家事とお金、どっちが持つ？ 同棲の1年を早送りで見る。結婚か、置き手紙か。">
-<meta name="twitter:image" content="https://tom3games.com/play/dousei-days/og.png?v=1">
+<meta name="twitter:image" content="https://tom3games.com/play/dousei-days/og.png?v=2">
 <meta name="theme-color" content="#2a2522">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
@@ -42,9 +42,10 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
 .cal h1 span{display:block;font-size:22px;color:#6b5b50;letter-spacing:.1em}
 .cal h1 em{display:block;font-style:normal;font-size:48px;color:var(--red);letter-spacing:.02em}
 .cal p{font:600 14px/1.5 var(--hand);color:#4a3f38;padding:4px 14px 14px}
-.tMid{position:relative;z-index:2;flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-end;gap:0;padding-top:10px}
-.tMid img{height:100%;max-height:420px;width:auto;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.4))}
-.tMid img+img{margin-left:-14%}
+/* 写真は箱の下に留めて高さを箱に合わせる（iOS の Safari は伸び縮みする箱の中の height:100% を測れず、写真が小さく・消えた） */
+.tMid{position:relative;z-index:2;flex:1;min-height:0;margin-top:10px}
+.tMid img{position:absolute;bottom:0;height:100%;max-height:420px;width:auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.4))}
+#tM{right:47%}#tF{left:47%}
 .tBottom{position:relative;z-index:3;padding:10px 16px 12px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(rgba(42,37,34,0),rgba(42,37,34,.92) 30%)}
 .stRow{display:flex;gap:10px}
 #bStart{flex:1;min-height:60px;background:var(--red);color:#fff;font-weight:900;font-size:22px;border-radius:10px;box-shadow:0 5px 0 #8a2a1b;letter-spacing:.06em}
@@ -93,8 +94,8 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
 #bat i{display:block;height:100%;border-radius:2px;background:var(--green);transition:width .2s,background .2s}
 #bat.low i{background:#d9a21c}#bat.crit i{background:var(--red)}
 #split{font-size:11px;font-weight:700;color:#4a3f38;line-height:1.4}
-#ptBox{position:relative;z-index:2;flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-end}
-#ptImg{height:100%;max-height:520px;width:auto;object-fit:contain;transition:opacity .25s;filter:drop-shadow(0 10px 16px rgba(0,0,0,.45))}
+#ptBox{position:relative;z-index:2;flex:1;min-height:0}
+#ptImg{position:absolute;bottom:0;left:50%;transform:translateX(-50%);height:100%;max-height:520px;width:auto;transition:opacity .25s;filter:drop-shadow(0 10px 16px rgba(0,0,0,.45))}
 #log{position:relative;z-index:3;margin:0 12px;background:var(--paper);border-radius:6px;padding:8px 12px;min-height:86px;box-shadow:0 -4px 14px rgba(0,0,0,.25)}
 #log p{font:600 14px/1.45 var(--hand);color:#6b5b50;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #log p:first-child{color:var(--ink);font-size:15px}
@@ -220,10 +221,10 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
   },8000);
 })();
 </script>
-<script src="sfx.js?v=1"></script>
-<script src="data.js?v=1"></script>
-<script src="core.js?v=1"></script>
-<script src="game.js?v=1"></script>
-<script src="support.js?v=1" data-ja="缶コーヒー" data-en="a coffee" data-ko="캔커피"></script>
+<script src="sfx.js?v=2"></script>
+<script src="data.js?v=2"></script>
+<script src="core.js?v=2"></script>
+<script src="game.js?v=2"></script>
+<script src="support.js?v=2" data-ja="缶コーヒー" data-en="a coffee" data-ko="캔커피"></script>
 </body>
 </html>

@@ -165,6 +165,13 @@ await t('WebKit: タップで始めて、きまりを決めて、出来事を選
   const e = await wp.evaluate(() => ({ end: !document.querySelector('#vEnd').hidden, img: document.querySelector('#ptImg').getAttribute('src') }))
   expect(r.end && e.end && /img\/m/.test(e.img), JSON.stringify({ r, e }))
 })
+await t('WebKit: タイトルの2人と遊ぶ画面の相手の写真が、見える大きさで出ている（Safari は伸び縮みする箱の height:100% を測れない）', async () => {
+  const q = await open(wb, { isMobile: true, hasTouch: true, viewport: { width: 390, height: 664 } })
+  const a = await q.evaluate(() => ['#tM', '#tF'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().height)))
+  await q.tap('#bStart'); await q.tap('#bGo'); await q.waitForTimeout(400)
+  const b = await q.evaluate(() => Math.round(document.querySelector('#ptImg').getBoundingClientRect().height))
+  await q.context().close(); expect(a.every(h => h > 150) && b > 200, JSON.stringify({ a, b })); return { a, b }
+})
 await t('WebKit: 2本指の touchmove を止める', async () => {
   const r = await wp.evaluate(() => { const e = new Event('touchmove', { cancelable: true, bubbles: true }); Object.defineProperty(e, 'touches', { value: [{}, {}] }); document.body.dispatchEvent(e); return e.defaultPrevented }); expect(r, 'touchmove')
 })
