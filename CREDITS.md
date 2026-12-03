@@ -1,0 +1,14 @@
+- snd/10-book-page-flips_book_flips_-_starninjas_book_flip.2.mp3: 10 Book Page Flips / StarNinjas / CC0
+- snd/10-book-page-flips_book_flips_-_starninjas_book_flip.5.mp3: 10 Book Page Flips / StarNinjas / CC0
+- snd/10-book-page-flips_book_flips_-_starninjas_book_flip.8.mp3: 10 Book Page Flips / StarNinjas / CC0
+- snd/100-cc0-sfx_100-CC0-SFX_0_dishes_02.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/100-cc0-sfx_100-CC0-SFX_0_door_close_02.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/100-cc0-sfx_100-CC0-SFX_0_slam_03.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/100-cc0-sfx_100-CC0-SFX_0_key_open_01.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/100-cc0-sfx_100-CC0-SFX_0_paper_02.mp3: 100 CC0 SFX / rubberduck / CC0
+- snd/commons_clock_LA2_kitchen_clock.mp3: File:LA2 kitchen clock.ogg / LA2 / Public domain
+- snd/commons_fridge_Inside_of_refrigerator.mp3: File:Inside of refrigerator.ogg / stephan / Public domain
+- snd/85-short-music-jingles_jingleSounds_Kenney_OGG_jingles_SAX_jingles_SAX03.mp3: 85 Short music jingles / Kenney / CC0
+- snd/85-short-music-jingles_jingleSounds_Kenney_OGG_jingles_SAX_jingles_SAX07.mp3: 85 Short music jingles / Kenney / CC0
+- snd/85-short-music-jingles_jingleSounds_Kenney_OGG_jingles_PIZZA_jingles_PIZZA07.mp3: 85 Short music jingles / Kenney / CC0
+- snd/85-short-music-jingles_jingleSounds_Kenney_OGG_jingles_STEEL_jingles_STEEL05.mp3: 85 Short music jingles / Kenney / CC0

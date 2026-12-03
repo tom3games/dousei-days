@@ -1,0 +1,20 @@
+// 同棲、何日もつ？ の分布。node sim.mjs [回数]
+import './core.js'
+const DS = globalThis.DS, N = +(process.argv[2] || 400)
+const PLAY = {
+  first: s => 0, last: s => s.ev.o.length - 1, rand: s => Math.floor(s.r() * s.ev.o.length),
+  // 読む人: 自分の余裕が少なければ自分を守る選択、相手の合図が出ていれば相手を助ける選択（ここでは中身を見て選ぶ）
+  read: s => { const e = s.ev; if (e === DS.PROPOSE) return 0; let best = 0, bv = -1e9; e.o.forEach((o, i) => { const fx = typeof o.fx === 'function' ? o.fx(Object.assign(Object.create(s), { r: () => 0.5 })) : o.fx; const v = (fx.love || 0) * 1.2 + (fx.me || 0) * (s.me < 40 ? 2 : 0.6) + (fx.pt || 0) * (s.pt < 40 ? 2 : 0.6) - Math.abs((s.h + (fx.h || 0)) - 0.5) * 40; if (v > bv) { bv = v; best = i } }); return best },
+}
+PLAY.smart = s => { const e = s.ev; if (e === DS.PROPOSE) return 0; if (e.talk) return Math.abs(s.h - s.h0) > 0.08 || Math.abs(s.m - s.m0) > 0.08 ? (e.k === 'talk2' ? 2 : 0) : 1
+  let best = 0, bv = -1e9; e.o.forEach((o, i) => { const fx = typeof o.fx === 'function' ? o.fx(Object.assign(Object.create(s), { lastRoll: 0.6 })) : o.fx; const me = s.me + (fx.me || 0), pt = s.pt + (fx.pt || 0); const v = Math.min(me, pt) * 0.8 + (s.love + (fx.love || 0)) * 0.7 + (me + pt) * 0.1; if (v > bv) { bv = v; best = i } }); return best }
+const SHARES = { '5:5': [0.5, 0.5], '8:8': [0.8, 0.8], '2:2': [0.2, 0.2], '7:3': [0.7, 0.3], '3:7': [0.3, 0.7], '10:10': [1, 1] }
+for (const [sn, [h0, m0]] of Object.entries(SHARES)) for (const [pn, f] of Object.entries(PLAY)) {
+  const ends = {}; let days = 0
+  for (let i = 1; i <= N; i++) {
+    const s = DS.newGame({ seed: i * 7919, h0, m0 })
+    for (let g = 0; g < 2000; g++) { const r = DS.step(s); if (r === 'end') break; if (r === 'event') DS.choose(s, f(s)); else DS.world(s); if (s.end) break }
+    ends[s.end] = (ends[s.end] || 0) + 1; days += s.day
+  }
+  console.log(sn.padEnd(6), pn.padEnd(6), 'avg', Math.round(days / N), JSON.stringify(Object.fromEntries(Object.entries(ends).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round(v / N * 100)]))))
+}
