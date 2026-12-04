@@ -10,12 +10,12 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="同棲、何日もつ？">
 <meta property="og:description" content="家事とお金、どっちが持つ？ 同棲の1年を早送りで見る。結婚か、置き手紙か。">
-<meta property="og:image" content="https://tom3games.com/play/dousei-days/og.png?v=4">
+<meta property="og:image" content="https://tom3games.com/play/dousei-days/og.png?v=5">
 <meta property="og:url" content="https://tom3games.com/play/dousei-days/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="同棲、何日もつ？">
 <meta name="twitter:description" content="家事とお金、どっちが持つ？ 同棲の1年を早送りで見る。結婚か、置き手紙か。">
-<meta name="twitter:image" content="https://tom3games.com/play/dousei-days/og.png?v=4">
+<meta name="twitter:image" content="https://tom3games.com/play/dousei-days/og.png?v=5">
 <meta name="theme-color" content="#2a2522">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
@@ -28,7 +28,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;backgr
 button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none;touch-action:manipulation}
 :root{--ink:#2a2522;--paper:#fbf6ea;--red:#d2452f;--wood:#8a5a3b;--green:#5f7d55;--hand:'Klee One',serif}
 .view{position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px))}
-.bg{position:absolute;inset:0;background:#3a2e25 url(img/room.webp) center 55%/cover no-repeat}
+.bg{position:absolute;inset:0;background:#3a2e25 url(img/a_room.webp) center 60%/cover no-repeat}
 .bg::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(30,22,16,.35),rgba(30,22,16,.05) 35%,rgba(30,22,16,.6))}
 #corner{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:60;display:flex;gap:6px}
 #corner button{height:36px;min-width:40px;padding:0 9px;background:rgba(42,37,34,.78);color:#fff;font-weight:900;font-size:13px;border-radius:6px;display:flex;align-items:center;justify-content:center}
@@ -44,7 +44,8 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
 .cal p{font:600 14px/1.5 var(--hand);color:#4a3f38;padding:4px 14px 14px}
 /* 写真は箱の下に留めて高さを箱に合わせる（iOS の Safari は伸び縮みする箱の中の height:100% を測れず、写真が小さく・消えた） */
 .tMid{position:relative;z-index:2;flex:1;min-height:0;margin-top:10px}
-.tMid img{position:absolute;bottom:0;height:100%;max-height:420px;width:auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.4))}
+.tMid img{position:absolute;bottom:0;height:100%;max-height:420px;width:auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.4));transform-origin:50% 100%;animation:breathe 3.6s ease-in-out infinite alternate}
+#tF{animation-delay:-1.7s}
 #tM{right:47%}#tF{left:47%}
 .tBottom{position:relative;z-index:3;padding:10px 16px 12px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(rgba(42,37,34,0),rgba(42,37,34,.92) 30%)}
 .stRow{display:flex;gap:10px}
@@ -59,23 +60,25 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
 .memo{position:relative;width:min(100%,380px);background:var(--paper);padding:26px 18px 18px;box-shadow:0 8px 20px rgba(0,0,0,.25);transform:rotate(.6deg)}
 .memo .mag{position:absolute;top:-10px;width:30px;height:30px;border-radius:50%;box-shadow:0 3px 6px rgba(0,0,0,.35),inset 0 -3px 0 rgba(0,0,0,.2)}
 .memo .mag.a{left:22px;background:var(--red)}.memo .mag.b{right:22px;background:var(--green)}
-.memo h2{font:600 26px var(--hand);text-align:center;margin-bottom:12px;border-bottom:2px dashed #cdbfa8;padding-bottom:8px}
-.row{display:flex;align-items:center;gap:8px;margin:10px 0}
-.row>b{width:64px;font-weight:900;font-size:15px}
-.seg{flex:1;display:flex;gap:6px}
-.seg button{flex:1;min-height:44px;border:2px solid #d9ccb5;border-radius:8px;font-weight:900;font-size:16px;background:#fff}
-.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.sl{margin:14px 0 6px}
-.sl .top{display:flex;justify-content:space-between;align-items:baseline;font-weight:900}
-.sl .top b{font-size:15px}.sl .top span{font:600 22px var(--hand);color:var(--red)}
-.split{height:12px;border-radius:6px;background:#9bb3c7;overflow:hidden;margin:6px 0}
-.split i{display:block;height:100%;background:var(--red);transition:width .15s}
-.sl input{width:100%;height:34px;-webkit-appearance:none;appearance:none;background:transparent}
-.sl input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:#e3d8c4}
-.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--ink);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-.sl input::-moz-range-track{height:8px;border-radius:4px;background:#e3d8c4}
-.sl input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--ink);border:3px solid #fff}
-.sl small{display:flex;justify-content:space-between;font-size:11px;color:#7a6a5c}
+.memo h2{font:600 25px/1.35 var(--hand);text-align:center;margin:6px 0 14px;min-height:2.7em;display:flex;align-items:center;justify-content:center}
+.qTop{display:flex;justify-content:space-between;align-items:center;min-height:28px}
+#qBack{font-weight:900;font-size:13px;color:#7a6a5c;padding:4px 6px}
+#qBack[disabled]{visibility:hidden}
+#qN{font-weight:900;font-size:13px;color:#7a6a5c}
+.qDots{display:flex;gap:4px;margin:6px 0 4px}
+.qDots i{flex:1;height:5px;border-radius:3px;background:#e3d8c4}
+.qDots i.on{background:var(--red)}
+.qO{display:flex;flex-direction:column;gap:8px}
+.qO button{min-height:50px;border:2px solid #d9ccb5;border-radius:10px;background:#fff;font-weight:900;font-size:16px;padding:8px 12px;text-align:left;transition:transform .12s,background .12s}
+.qO button.pick{background:var(--ink);color:#fff;border-color:var(--ink)}
+.qO button:active{transform:scale(.98)}
+#quiz.in{animation:qin .28s ease-out}
+@keyframes qin{from{transform:translateX(26px) rotate(.6deg);opacity:0}to{transform:rotate(.6deg);opacity:1}}
+.tyA{text-align:center;font-weight:900;font-size:14px;color:#7a6a5c}
+#qType h2{color:var(--red);font-size:28px;min-height:0;flex-wrap:wrap;word-break:keep-all}
+#tyD{list-style:none;margin:0 0 6px;padding:0}
+#tyD li{font:600 17px/1.5 var(--hand);text-align:center;margin:4px 0}
+#qType.in{animation:qin .35s ease-out}
 #bGo{width:100%;min-height:56px;margin-top:14px;background:var(--red);color:#fff;font-weight:900;font-size:18px;border-radius:10px;box-shadow:0 4px 0 #8a2a1b}
 #bGo:active{transform:translateY(3px);box-shadow:0 1px 0 #8a2a1b}
 
@@ -95,7 +98,16 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
 #bat.low i{background:#d9a21c}#bat.crit i{background:var(--red)}
 #split{font-size:11px;font-weight:700;color:#4a3f38;line-height:1.4}
 #ptBox{position:relative;z-index:2;flex:1;min-height:0}
-#ptImg{position:absolute;bottom:0;left:50%;transform:translateX(-50%);height:100%;max-height:520px;width:auto;transition:opacity .25s;filter:drop-shadow(0 10px 16px rgba(0,0,0,.45))}
+/* 相手: 呼吸（#pt）・反応の動き（#ptMove）・表情とまばたき・口（2枚の重ね） */
+#pt{position:absolute;bottom:0;left:0;right:0;margin:0 auto;height:100%;max-height:540px;aspect-ratio:2/3;transform-origin:50% 100%;animation:breathe 3.6s ease-in-out infinite alternate;filter:drop-shadow(0 10px 16px rgba(0,0,0,.45))}
+@keyframes breathe{from{transform:translateY(0) scale(1,1)}to{transform:translateY(-2px) scale(1.004,1.012)}}
+#ptMove{position:absolute;inset:0;transform-origin:50% 100%;transition:transform .6s ease}
+#ptMove.slump{transform:translateY(10px) rotate(-1.2deg) scale(.985)}
+#ptMove.droop{transform:translateY(6px) scale(.99)}
+#ptMove.sway{animation:sway 2.4s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-1.6deg) translateY(4px)}to{transform:rotate(1.6deg) translateY(4px)}}
+#ptImg,#ptOv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+#ptOv{opacity:0;transition:opacity .16s}
 #log{position:relative;z-index:3;margin:0 12px;background:var(--paper);border-radius:8px;padding:10px 14px;min-height:112px;box-shadow:0 -4px 14px rgba(0,0,0,.25)}
 #log p{font:600 13px/1.45 var(--hand);color:#6b5b50;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #log p:first-child{color:var(--ink);font-size:18px;line-height:1.4;white-space:normal;overflow:visible;text-overflow:clip;font-weight:600;margin-bottom:3px}
@@ -174,12 +186,14 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
 </main>
 
 <main id="vSetup" class="view" hidden>
-  <div class="memo"><i class="mag a"></i><i class="mag b"></i>
-    <h2 id="sT"></h2>
-    <div class="row"><b id="lYou"></b><div class="seg" id="segYou"><button type="button" data-v="m"></button><button type="button" data-v="f"></button></div></div>
-    <div class="row"><b id="lThem"></b><div class="seg" id="segThem"><button type="button" data-v="m"></button><button type="button" data-v="f"></button></div></div>
-    <div class="sl"><div class="top"><b id="lHouse"></b><span id="vHouse"></span></div><div class="split"><i id="bHouse"></i></div><input id="rHouse" type="range" min="0" max="10" step="1" value="5"><small><span id="aHouse"></span><span id="zHouse"></span></small></div>
-    <div class="sl"><div class="top"><b id="lMoney"></b><span id="vMoney"></span></div><div class="split"><i id="bMoney"></i></div><input id="rMoney" type="range" min="0" max="10" step="1" value="5"><small><span id="aMoney"></span><span id="zMoney"></span></small></div>
+  <div class="memo" id="quiz"><i class="mag a"></i><i class="mag b"></i>
+    <div class="qTop"><button id="qBack" type="button"></button><span id="qN"></span></div>
+    <div class="qDots" id="qDots"></div>
+    <h2 id="qQ"></h2>
+    <div class="qO" id="qO"></div>
+  </div>
+  <div class="memo" id="qType" hidden><i class="mag a"></i><i class="mag b"></i>
+    <p class="tyA" id="tyA"></p><h2 id="tyN"></h2><ul id="tyD"></ul>
     <button id="bGo" type="button"></button>
   </div>
 </main>
@@ -188,7 +202,7 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
   <div class="bg"></div>
   <div id="top"><div id="day"><div class="mo" id="dMo"></div><div class="d" id="dD"></div><div class="n" id="dN"></div></div>
     <div id="stat"><div class="lb"><span id="gLb"></span><span id="gV"></span></div><div id="bat"><i></i></div><div id="split"></div></div></div>
-  <div id="ptBox"><img id="ptImg" alt=""></div>
+  <div id="ptBox"><div id="pt"><div id="ptMove"><img id="ptImg" alt=""><img id="ptOv" alt=""></div></div></div>
   <div id="log"></div>
   <div id="pBottom"><button id="bMuteP" class="bMute" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button id="bFast" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l8 6-8 6zM12 6l8 6-8 6z" fill="currentColor"/></svg><span id="bFastT"></span></button></div>
 </main>
@@ -226,10 +240,10 @@ button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none
   },8000);
 })();
 </script>
-<script src="sfx.js?v=4"></script>
-<script src="data.js?v=4"></script>
-<script src="core.js?v=4"></script>
-<script src="game.js?v=4"></script>
-<script src="support.js?v=4" data-ja="缶コーヒー" data-en="a coffee" data-ko="캔커피"></script>
+<script src="sfx.js?v=5"></script>
+<script src="data.js?v=5"></script>
+<script src="core.js?v=5"></script>
+<script src="game.js?v=5"></script>
+<script src="support.js?v=5" data-ja="缶コーヒー" data-en="a coffee" data-ko="캔커피"></script>
 </body>
 </html>

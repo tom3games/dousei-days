@@ -13,6 +13,8 @@
   // 相手の性格（見えない）。家事のずれと、お金のずれ
   const TIDY = { zubora: 0.0009, futsu: 0.0002, kirei: -0.0007 }
   const SPEND = { rouhi: 0.0004, futsu: 0.00008, kenyaku: -0.00032 }
+  // あなたの性格（最初の質問で決まる）。tidy 片付け・money お金・voice イラッとした時・solo 一人の時間・mend 喧嘩の翌朝・rely 疲れた時に頼れるか
+  const MY0 = { tidy: 'mid', money: 'mid', voice: 'calm', solo: '1', mend: 'wait', rely: 'mid' }
 
   // 出来事。from〜to のどこかで1回。o: 選択肢（t: ボタン・r: その後の一行・fx: 効き目。関数なら状態を見て決める）
   // {p} は相手の名前。me=あなたの余裕・pt=相手の余裕・love=仲・h=家事のあなたの割合・m=お金のあなたの割合・face=相手の顔
@@ -106,7 +108,8 @@
     const chosen = pool.slice(0, 10).concat(talks).map(e => ({ e, day: e.from + Math.floor(r() * (e.to - e.from + 1)) })).sort((a, b) => a.day - b.day)
     for (let i = 1; i < chosen.length; i++) if (chosen[i].day <= chosen[i - 1].day + 3) chosen[i].day = chosen[i - 1].day + 4
     const h0 = cl(o.h0 ?? 0.5, 0, 1), m0 = cl(o.m0 ?? 0.5, 0, 1)
-    return { r, day: 0, me: 100, pt: 100, love: 72, h: h0, m: m0, h0, m0, tidy, spend, you: o.you || 'm', them: o.them || 'f',
+    const my = Object.assign({}, MY0, o.my || {})
+    return { r, my, day: 0, me: 100, pt: 100, love: 72, h: h0, m: m0, h0, m0, tidy, spend, you: o.you || 'm', them: o.them || 'f',
       queue: chosen, picks: [], end: null, why: null, nd: 0, worldAt: 30 + Math.floor(r() * 20), lastRoll: 0, hSum: 0, mSum: 0 }
   }
   // 1日進める。戻り値: 'event'（今日は出来事）・'end'・null
@@ -114,14 +117,30 @@
     if (s.end) return 'end'
     s.day++; s.nd++
     const nz = () => (s.r() - 0.5) * 0.002
-    s.h = cl(s.h + TIDY[s.tidy] + nz(), 0.05, 0.95); s.m = cl(s.m + SPEND[s.spend] + nz(), 0.05, 0.95)
+    const my = s.my
+    // あなたの片付け・お金の癖も分担を少しずらす（きっちりは自分が拾う、おおらかは相手に寄る）
+    const myH = my.tidy === 'neat' ? 0.00025 : my.tidy === 'loose' ? -0.00025 : 0, myM = my.money === 'spend' ? -0.00015 : my.money === 'save' ? 0.0001 : 0
+    s.h = cl(s.h + TIDY[s.tidy] + myH + nz(), 0.05, 0.95); s.m = cl(s.m + SPEND[s.spend] + myM + nz(), 0.05, 0.95)
     s.hSum += s.h; s.mSum += s.m
     const loadMe = s.h * N.LOAD_H + s.m * N.LOAD_M, loadPt = (1 - s.h) * N.LOAD_H + (1 - s.m) * N.LOAD_M
     const unfMe = Math.max(0, s.h - s.h0 - N.SLACK) * N.UNF_H + Math.max(0, s.m - s.m0 - N.SLACK) * N.UNF_M
     const unfPt = Math.max(0, s.h0 - s.h - N.SLACK) * N.UNF_H + Math.max(0, s.m0 - s.m - N.SLACK) * N.UNF_M
     // 背負う量の2乗で削れる（半々ならほぼ減らない・8割持つと4か月で尽きる）
     s.me = cl(s.me + N.BASE - N.K * loadMe * loadMe - unfMe, 0, 100); s.pt = cl(s.pt + N.BASE - N.K * loadPt * loadPt - unfPt, 0, 100)
-    s.love = cl(s.love - N.LOVE_DECAY - (s.love < N.COLD_AT ? N.COLD_DECAY : 0) - (s.love < N.COLD2_AT ? N.COLD2_DECAY : 0) - (s.me < 30 || s.pt < 30 ? N.LOVE_LOW : 0) + (s.me > 70 && s.pt > 70 ? N.LOVE_UP : 0), 0, 100)
+    // 相性: 片付けとお金の感覚のずれは、気にする側の余裕を削る
+    let dMe = 0, dPt = 0, dLove = 0
+    if (my.tidy === 'neat' && s.tidy === 'zubora') dMe -= 0.04
+    if (my.tidy === 'loose' && s.tidy === 'kirei') dPt -= 0.04
+    if (my.money === 'save' && s.spend === 'rouhi') dMe -= 0.03
+    if (my.money === 'spend' && s.spend === 'kenyaku') dPt -= 0.03
+    // 一人の時間・ためこむ・頼れるか
+    if (my.solo === '2') dMe -= 0.035; else if (my.solo === '0') dLove += 0.012
+    if (my.voice === 'hold') dMe -= 0.015
+    if (s.me < 40) { if (my.rely === 'yes') { dMe += 0.06; dPt -= 0.03 } else if (my.rely === 'no') dMe -= 0.03 }
+    s.me = cl(s.me + dMe, 0, 100); s.pt = cl(s.pt + dPt, 0, 100); s.love = cl(s.love + dLove, 0, 100)
+    // 冷えた時の冷め方は仲直りの仕方で、余裕がない時のぶつかり方は言い方で変わる
+    const kCold = s.my.mend === 'sorry' ? 0.6 : s.my.mend === 'skip' ? 1.4 : 1, kLow = s.my.voice === 'direct' ? 1.3 : s.my.voice === 'hold' ? 0.6 : 1
+    s.love = cl(s.love - N.LOVE_DECAY - ((s.love < N.COLD_AT ? N.COLD_DECAY : 0) + (s.love < N.COLD2_AT ? N.COLD2_DECAY : 0)) * kCold - (s.me < 30 || s.pt < 30 ? N.LOVE_LOW * kLow : 0) + (s.me > 70 && s.pt > 70 ? N.LOVE_UP : 0), 0, 100)
     if (checkEnd(s)) return 'end'
     if (s.day >= N.PROPOSE) { s.ev = PROPOSE; return 'event' }
     const q = s.queue[0]; if (q && q.day <= s.day) { s.queue.shift(); s.ev = q.e; return 'event' }
@@ -150,11 +169,20 @@
     s.lastRoll = s.r()
     const fx = typeof o.fx === 'function' ? o.fx(s) : o.fx
     const line = typeof o.r === 'function' ? o.r(s) : o.r
-    if (fx.me) s.me = cl(s.me + fx.me, 0, 100); if (fx.pt) s.pt = cl(s.pt + fx.pt, 0, 100); if (fx.love) s.love = cl(s.love + fx.love, 0, 100)
+    const love = myLove(s.my, fx.love || 0), meX = (fx.love || 0) < 0 && s.my.voice === 'hold' ? -2 : 0
+    if (fx.me || meX) s.me = cl(s.me + (fx.me || 0) + meX, 0, 100); if (fx.pt) s.pt = cl(s.pt + fx.pt, 0, 100); if (love) s.love = cl(s.love + love, 0, 100)
     if (fx.h) s.h = cl(s.h + fx.h, 0.05, 0.95); if (fx.m) s.m = cl(s.m + fx.m, 0.05, 0.95)
     s.picks.push({ day: s.day, k: e.k, i })
     checkEnd(s)
     return { line, fx }
+  }
+  // あなたの言い方と仲直りの仕方で、仲の動きが変わる（まっすぐ＝振れ幅が大きい・ためこむ＝下がりにくいが余裕が減る）
+  function myLove(my, v) {
+    if (!v) return 0
+    if (v > 0) return v * (my.voice === 'direct' ? 1.15 : 1)
+    let k = my.voice === 'direct' ? 1.25 : my.voice === 'hold' ? 0.75 : 1
+    if (my.mend === 'skip') k *= 1.15
+    return v * k + (my.mend === 'sorry' ? 2 : 0)
   }
   // 世間の目。言われることは性別で変わるが、減る量は同じ（状況だけで決まる）。返すのはキー
   const WORLD_HIT = { PayLess: -4, PayMore: -2, House: -2, HouseLess: -3, Any: -1 }
@@ -166,5 +194,5 @@
     s.me = cl(s.me + hit, 0, 100)
     return { k, hit }
   }
-  root.DS = { N, EVENTS, PROPOSE, TIDY, SPEND, WORLD_HIT, rng, newGame, step, choose, world, checkEnd }
+  root.DS = { N, EVENTS, PROPOSE, TIDY, SPEND, MY0, WORLD_HIT, myLove, rng, newGame, step, choose, world, checkEnd }
 })(typeof window !== 'undefined' ? window : globalThis)

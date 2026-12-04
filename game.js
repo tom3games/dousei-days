@@ -4,7 +4,7 @@ window.__jsUp = true
   const $ = s => document.querySelector(s)
   const Q = new URLSearchParams(location.search)
   const KEY = 'dousei-days', SITE = 'https://tom3games.com/play/dousei-days/'
-  let save = { lang: null, mute: false, you: 'm', them: 'f', h: 5, m: 5 }
+  let save = { lang: null, mute: false, you: 'm', them: 'f', h: 5, m: 5, my: {} }
   try { save = Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch (e) {}
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)) } catch (e) {} }
   let L = Q.get('lang') || save.lang || ((navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en'); if (L !== 'en') L = 'ja'
@@ -31,9 +31,9 @@ window.__jsUp = true
   muteIco()
 
   // ---- 画像 ----
-  const img = n => `img/${n}.webp`
+  const img = n => `img/a_${n}.webp`
   const IMGS = {}
-  function load(n) { if (IMGS[n]) return IMGS[n]; const i = new Image(); IMGS[n] = new Promise(ok => { i.onload = () => ok(i); i.onerror = () => ok(null) }); i.src = img(n); return IMGS[n] }
+  function load(n) { if (IMGS[n]) return IMGS[n]; const i = new Image(); const p = IMGS[n] = new Promise(ok => { i.onload = () => { p.done = true; ok(i) }; i.onerror = () => ok(null) }); i.src = img(n); return p }
 
   // ---- 言語・画面 ----
   const name = () => tx(D.NAME[st ? st.them : save.them])
@@ -41,52 +41,116 @@ window.__jsUp = true
   function applyLang() {
     const u = U(); document.documentElement.lang = L; $('#bLang').textContent = L === 'ja' ? 'EN' : 'JA'
     $('#t1').textContent = u.t1; $('#t2').textContent = u.t2; $('#tSub').textContent = u.sub; $('#bStart').textContent = u.start; $('#bHow').setAttribute('aria-label', u.howto); $('#tNote').textContent = u.note
-    $('#sT').textContent = u.setupT; $('#lYou').textContent = u.you; $('#lThem').textContent = u.them; $('#lHouse').textContent = u.house; $('#lMoney').textContent = u.money
-    document.querySelectorAll('.seg button').forEach(b => { b.textContent = b.dataset.v === 'm' ? u.male : u.female })
-    $('#bGo').textContent = u.go; $('#gLb').textContent = u.gauge; $('#bFastT').textContent = u.fast
+    $('#qBack').textContent = u.qBack; $('#bGo').textContent = u.goType; $('#gLb').textContent = u.gauge; $('#bFastT').textContent = u.fast
     $('#bAgain').textContent = u.again; $('#bPost').setAttribute('aria-label', u.post); $('#thP').textContent = u.promise; $('#thA').textContent = u.actual; $('#tdH').textContent = u.house; $('#tdM').textContent = u.money
     $('#howT').textContent = u.howto; $('#howBtn').textContent = u.close; $('#howNote').textContent = u.note; $('#howCredit').textContent = u.credit; $('#loadT').textContent = u.load
     $('#howBody').innerHTML = ''; for (const s of u.how) { const li = document.createElement('li'); li.textContent = s; $('#howBody').appendChild(li) }
     document.title = L === 'ja' ? '同棲、何日もつ？ | 家事とお金の分担で1年を早送りする同棲シミュレーション' : 'Living Together: How Long?'
-    renderSetup(); if (st && !$('#vPlay').hidden) hud(); if (!$('#vEnd').hidden && st) renderEnd(true)
+    if (!$('#vSetup').hidden) { if ($('#qType').hidden) renderQ(); else renderType() } if (st && !$('#vPlay').hidden) hud(); if (!$('#vEnd').hidden && st) renderEnd(true)
   }
   $('#bLang').onclick = () => { L = L === 'ja' ? 'en' : 'ja'; save.lang = L; store(); applyLang() }
   function show(v) { for (const id of ['vTitle', 'vSetup', 'vPlay', 'vEnd']) $('#' + id).hidden = id !== v; $('#corner').hidden = v === 'vPlay' || v === 'vSetup' }
   $('#tM').src = img('m'); $('#tF').src = img('f')
 
-  // ---- きまり ----
-  function renderSetup() {
-    const u = U()
-    for (const [seg, k] of [['#segYou', 'you'], ['#segThem', 'them']]) document.querySelectorAll(seg + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === save[k]))
-    for (const [k, id] of [['h', 'House'], ['m', 'Money']]) {
-      const v = save[k]; $('#r' + id).value = v; $('#v' + id).textContent = `${u.youHold} ${u.wari(v)}`; $('#b' + id).style.width = v * 10 + '%'
-      $('#a' + id).textContent = `${u.you} ${u.wari(v)}`; $('#z' + id).textContent = `${tx(D.NAME[save.them])} ${u.wari(10 - v)}`
-    }
+  // ---- 最初の一問一答 ----
+  let qi = 0
+  const QZ = () => D.QUIZ
+  function renderQ() {
+    const u = U(), q = QZ()[qi], n = QZ().length
+    $('#qN').textContent = `${qi + 1} / ${n}`; $('#qBack').disabled = qi === 0
+    $('#qDots').innerHTML = ''; for (let i = 0; i < n; i++) { const d = document.createElement('i'); if (i <= qi) d.className = 'on'; $('#qDots').appendChild(d) }
+    $('#qQ').textContent = tx(q.q).replace(/\{p\}/g, tx(D.NAME[save.them]))
+    const box = $('#qO'); box.innerHTML = ''
+    q.o.forEach(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = tx(t); b.dataset.v = v; b.addEventListener('click', () => answer(q.k, v, b)); box.appendChild(b) })
+    const c = $('#quiz'); c.classList.remove('in'); void c.offsetWidth; c.classList.add('in')
   }
-  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { sfx('paper', { vol: 0.4 }); save[b.parentElement.id === 'segYou' ? 'you' : 'them'] = b.dataset.v; store(); renderSetup() }))
-  for (const [k, id] of [['h', 'House'], ['m', 'Money']]) $('#r' + id).addEventListener('input', e => { save[k] = +e.target.value; store(); renderSetup() })
-  $('#bStart').onclick = () => { Snd.init(); ambOn(); sfx('key', { vol: 0.6 }); show('vSetup'); renderSetup() }
+  let qLock = 0
+  function answer(k, v, b) {
+    if (performance.now() < qLock) return
+    qLock = performance.now() + 260; sfx('paper', { vol: 0.4 }); b.classList.add('pick')
+    if (k === 'you' || k === 'them') save[k] = v; else if (k === 'h' || k === 'm') save[k] = +v; else save.my[k] = v
+    store()
+    setTimeout(() => { if (qi < QZ().length - 1) { qi++; renderQ() } else showType() }, window.__dsFast ? 0 : 220)
+  }
+  $('#qBack').onclick = () => { if (qi > 0) { qi--; sfx('paper', { vol: 0.3 }); renderQ() } }
+  const myNow = () => Object.assign({}, C.MY0, save.my)
+  function renderType() {
+    const u = U(), t = D.myType(myNow())
+    $('#tyA').textContent = u.youAre
+    // 「・」の後ろだけで折り返す（語の途中で切らない）
+    const h = $('#tyN'); h.textContent = ''; tx(t.name).split('・').forEach((x, i) => { if (i) { h.appendChild(document.createTextNode('・')); h.appendChild(document.createElement('wbr')) } const sp = document.createElement('span'); sp.textContent = x; sp.style.whiteSpace = 'nowrap'; h.appendChild(sp) })
+    $('#tyD').innerHTML = ''; for (const d of t.desc) { const li = document.createElement('li'); li.textContent = tx(d); $('#tyD').appendChild(li) }
+  }
+  function showType() {
+    $('#quiz').hidden = true; $('#qType').hidden = false; renderType(); sfx('calm', { vol: 0.5 })
+    const c = $('#qType'); c.classList.remove('in'); void c.offsetWidth; c.classList.add('in')
+  }
+  function openQuiz() { qi = 0; $('#quiz').hidden = false; $('#qType').hidden = true; show('vSetup'); renderQ() }
+  $('#bStart').onclick = () => { Snd.init(); ambOn(); sfx('key', { vol: 0.6 }); openQuiz() }
   $('#bHow').onclick = () => { $('#how').hidden = false }
   $('#howBtn').onclick = () => { $('#how').hidden = true }
 
   // ---- 1年を早送り ----
-  let st = null, run = 0, acc = 0, lastT = 0, paused = false, fast = false, faceUntil = 0, faceK = 'n', logs = [], holdUntil = 0, quietDay = 0, lockUntil = 0
+  let st = null, run = 0, acc = 0, lastT = 0, paused = false, fast = false, faceUntil = 0, faceK = 'n', faceEv = '', logs = [], holdUntil = 0, quietDay = 0, lockUntil = 0
   const START = new Date(2026, 3, 1)
   const dateOf = n => { const d = new Date(START); d.setDate(d.getDate() + n - 1); return [d.getMonth() + 1, d.getDate()] }
   function begin(o = {}) {
-    run++; st = C.newGame({ seed: o.seed || ((Math.random() * 1e9) | 0), h0: save.h / 10, m0: save.m / 10, you: save.you, them: save.them, tidy: o.tidy, spend: o.spend })
+    run++; st = C.newGame({ seed: o.seed || ((Math.random() * 1e9) | 0), h0: o.h0 ?? save.h / 10, m0: o.m0 ?? save.m / 10, you: save.you, them: save.them, tidy: o.tidy, spend: o.spend, my: o.my || myNow() })
     logs = []; acc = 0; holdUntil = 0; quietDay = 0; lockUntil = 0; paused = false; faceK = 'n'; faceUntil = 0; fast = false; $('#bFast').classList.remove('on'); $('#bFast').setAttribute('aria-pressed', 'false')
-    for (const k of ['', '_h', '_c']) load(st.them + k)
+    for (const k of FACES) load(st.them + (k === 'n' ? '' : '_' + k))
     for (const k of ['end_ring', 'end_letter', 'end_burnout', 'end_stay']) load(k)
+    curFace = ''; curThem = ''; $('#ptOv').style.opacity = 0; $('#ptMove').className = ''
     $('#ev').hidden = true; show('vPlay'); hud(); renderLog()
     addLog(fillP(L === 'ja' ? '{p}と住みはじめた' : 'You moved in with {p}'), '')
     sfx('key', { vol: 0.7 }); lastT = performance.now()
   }
   $('#bGo').onclick = () => { sfx('paper', { vol: 0.5 }); begin() }
   $('#bFast').onclick = () => { fast = !fast; $('#bFast').classList.toggle('on', fast); $('#bFast').setAttribute('aria-pressed', fast ? 'true' : 'false'); sfx('paper', { vol: 0.3 }) }
+  // ---- 相手の顔と動き ----
+  const FACES = ['n', 'blink', 'talk', 'smile', 'angry', 'tired', 'sad', 'sick']
+  // 古い印（h・c）は表情に読み替える。c は出来事ごとに怒り・悲しみ・疲れに分ける
+  const ANGRY = ['dishes', 'rent', 'sleep', 'laundry', 'fight', 'sofa', 'phone']
+  const SAD = ['anniv', 'kisei', 'friends', 'quit', 'ptCook', 'ptSorry', 'ptRent', 'meSick']
+  const toFace = (k, ev) => k === 'h' ? 'smile' : k === 'c' ? (ev === 'ptSick' ? 'sick' : ANGRY.includes(ev) ? 'angry' : SAD.includes(ev) ? 'sad' : 'tired') : k || 'n'
+  let curFace = '', curThem = ''
+  const fsrc = k => img(curThem + (k === 'n' ? '' : '_' + k))
+  const ready = k => IMGS[curThem + (k === 'n' ? '' : '_' + k)] && IMGS[curThem + (k === 'n' ? '' : '_' + k)].done
+  function setFace(k) {
+    if (!st) return
+    if (curThem !== st.them) { curThem = st.them; curFace = '' }
+    if (k === curFace) return
+    const first = !curFace; curFace = k
+    const a = $('#ptImg'), o = $('#ptOv'), src = fsrc(k)
+    if (first) { a.src = src } else { o.src = src; o.style.opacity = 1; clearTimeout(setFace.t); setFace.t = setTimeout(() => { a.src = src; o.style.opacity = 0 }, 170) }
+    const mv = $('#ptMove'); mv.classList.toggle('slump', k === 'tired'); mv.classList.toggle('droop', k === 'sad'); mv.classList.toggle('sway', k === 'sick')
+    if (!first) react(k)
+  }
+  // 表情が変わった瞬間の動き
+  function react(k) {
+    const mv = $('#ptMove'), A = (f, d) => { try { mv.animate(f, { duration: d, easing: 'ease-out', composite: 'add' }) } catch (e) { try { mv.animate(f, { duration: d, easing: 'ease-out' }) } catch (e2) {} } }
+    if (k === 'smile') A([{ transform: 'translateY(0)' }, { transform: 'translateY(-16px)' }, { transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }], 520)
+    else if (k === 'angry') A([{ transform: 'translateX(0)' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], 380)
+    else if (k === 'sad' || k === 'tired') A([{ transform: 'translateY(0)' }, { transform: 'translateY(5px)' }, { transform: 'translateY(0)' }], 700)
+    else A([{ transform: 'scale(1)' }, { transform: 'scale(1.015,.985)' }, { transform: 'scale(1)' }], 300)
+  }
+  // まばたき（ふつうの顔の時）と、しゃべる口（相手の台詞が出た時）。重ねの1枚を短く出す
+  let blinkAt = 0, talkUntil = 0, talkT = 0
+  function overlayTick(now) {
+    if (!st || $('#vPlay').hidden) return
+    const o = $('#ptOv')
+    if (curFace !== 'n') return
+    if (now < talkUntil) { const on = Math.floor((now - talkT) / 110) % 2 === 0; const want = on && ready('talk') ? fsrc('talk') : ''; if (want) { if (!o.src.endsWith(want)) o.src = want; o.style.transition = 'none'; o.style.opacity = 1 } else o.style.opacity = 0; return }
+    if (now > blinkAt && ready('blink')) {
+      o.style.transition = 'none'; o.src = fsrc('blink'); o.style.opacity = 1
+      setTimeout(() => { if (curFace === 'n' && performance.now() >= talkUntil) o.style.opacity = 0; o.style.transition = '' }, 110)
+      blinkAt = now + 2400 + Math.random() * 2800
+    } else if (now > talkUntil && now > blinkAt - 2300 && o.style.opacity === '1' && o.src.endsWith('_talk.webp')) o.style.opacity = 0
+  }
+  function talk(ms) { talkT = performance.now(); talkUntil = talkT + (window.__dsFast ? 0 : ms) }
+  const isTalk = s => /[「"]/.test(s) && s.indexOf(name()) === 0
   function face() {
-    const k = performance.now() < faceUntil ? faceK : st.pt < 35 || st.love < 35 ? 'c' : st.love > 78 && st.pt > 60 ? 'h' : 'n'
-    const src = img(st.them + (k === 'n' ? '' : '_' + k)); if (!$('#ptImg').src.endsWith(src)) $('#ptImg').src = src
+    const k = performance.now() < faceUntil ? toFace(faceK, faceEv) : st.pt < 35 ? 'tired' : st.love < 35 ? 'sad' : st.love > 78 && st.pt > 60 ? 'smile' : 'n'
+    setFace(k)
   }
   function hud() {
     const u = U(), [mo, d] = dateOf(Math.max(1, st.day))
@@ -106,9 +170,17 @@ window.__jsUp = true
       const add = (arr, cls, hold, face, w) => { for (let i = 0; i < w; i++) c.push([tx(pick(arr)), cls, hold, face]) }
       if (st.pt < 22) add(D.SIGN.pt2, 's', 1500, 'c', 3); else if (st.pt < 42) add(D.SIGN.pt1, 's', 1500, 'c', 2)
       if (st.me < 22) add(D.SIGN.me2, 's', 1500, 'n', 3); else if (st.me < 42) add(D.SIGN.me1, 's', 1500, 'n', 2)
-      if (st.love < 35) add(D.SIGN.cold, '', 1100, 'c', 1)
+      if (st.love < 35) add(D.SIGN.cold, '', 1100, 'sad', 1)
       if (st.love > 78) add(D.SIGN.warm, '', 1100, 'h', 1)
       add(Math.random() < 0.55 ? D.HINT[st.tidy] : D.HINT[st.spend], '', 900, 'n', 1)
+      const my = st.my, M = D.MINE
+      if (my.voice === 'hold') add(M.hold, '', 900, 'n', 1)
+      if (my.tidy === 'neat' && st.tidy === 'zubora') add(M.neatZ, '', 900, 'n', 1)
+      if (my.tidy === 'loose' && st.tidy === 'kirei') add(M.looseK, '', 900, 'tired', 1)
+      if (my.solo === '2') add(M.solo2, '', 900, 'n', 1)
+      if (my.rely === 'no' && st.me < 50) add(M.relyNo, 's', 1200, 'n', 1)
+      if (my.money === 'spend') add(M.spend, '', 900, 'n', 1)
+      if (my.money === 'save' && st.spend === 'rouhi') add(M.saveR, '', 900, 'n', 1)
       const r = pick(c); quietDay = st.day + 9; return r
     }
     if (Math.random() < 0.3) {
@@ -120,7 +192,7 @@ window.__jsUp = true
   }
   // 読ませたい一行のあいだ、日めくりを止める（早送りでも。検査の bot は止めない）
   const holdFor = ms => { if (!ms || window.__dsFast) return; holdUntil = performance.now() + ms / (window.__dsSpeed || 1) }
-  const flashFace = k => { if (!k) return; faceK = k; faceUntil = performance.now() + 1800; face() }
+  const flashFace = k => { if (!k) return; faceK = k; faceEv = ''; faceUntil = performance.now() + 1800; face() }
   function oneDay() {
     const r = C.step(st)
     if (st.day % 2 === 0) sfx('flip', { vol: fast ? 0.12 : 0.2, rate: 1.1 + Math.random() * 0.3 })
@@ -129,13 +201,14 @@ window.__jsUp = true
     if (r === 'event') { hud(); return openEvent() }
     const w = C.world(st)
     if (w) { logs.unshift({ s: fillP(tx(D.WORLD[w.k])), cls: 'w', k: U().world }); logs = logs.slice(0, 3); renderLog(); if (w.hit) flashBat(); holdFor(1600); flashFace('n') }
-    else { const d = dailyLine(); if (d) { addLog(fillP(d[0]), d[1]); holdFor(d[2]); flashFace(d[3]) } }
+    else { const d = dailyLine(); if (d) { const t = fillP(d[0]); addLog(t, d[1]); holdFor(d[2]); flashFace(d[3]); if (isTalk(t)) talk(900) } }
     hud()
   }
   function flashBat() { const b = $('#bat'); b.animate([{ transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 220 }) }
   function loop(t) {
     requestAnimationFrame(loop)
     const dt = Math.min(0.25, (t - lastT) / 1000); lastT = t
+    overlayTick(performance.now())
     if (!st || paused || st.end || $('#vPlay').hidden) return
     acc += dt * (window.__dsSpeed || 1)
     const per = fast ? 0.045 : 0.11
@@ -152,6 +225,7 @@ window.__jsUp = true
     sfx(e.k === 'fight' ? 'slam' : e.k === 'dishes' ? 'dish' : 'paper', { vol: 0.55 })
     $('#evDay').textContent = `${u.date(mo, d)} ・ ${u.dayN(st.day)}`
     $('#evT').textContent = fillP(tx(e.t))
+    if (e.k === 'ptSick' || e.k === 'fight') { faceK = e.k === 'ptSick' ? 'sick' : 'angry'; faceEv = e.k; faceUntil = performance.now() + 60000; face() }
     $('#evS').textContent = fillP(tx(e.s)).replace('{a}', Math.round(st.h0 * 10)).replace('{b}', Math.round(st.h * 10)).replace('{A}', Math.round(st.h0 * 100)).replace('{B}', Math.round(st.h * 100))
     $('#evHint').textContent = u.chooseHint; $('#evHint').hidden = false
     const box = $('#evO'); box.innerHTML = ''; box.hidden = false; $('#evR').hidden = true
@@ -168,8 +242,8 @@ window.__jsUp = true
     const res = C.choose(st, i)
     sfx('paper', { vol: 0.5 })
     if (e === C.PROPOSE) { $('#ev').hidden = true; return finish() }
-    faceK = res.fx.face || 'n'; faceUntil = performance.now() + 2600; face()
-    $('#evO').hidden = true; $('#evHint').hidden = true; $('#evR').hidden = false; $('#evR').textContent = fillP(tx(res.line))
+    faceK = res.fx.face || 'n'; faceEv = e.k; faceUntil = performance.now() + 2600; face()
+    $('#evO').hidden = true; $('#evHint').hidden = true; $('#evR').hidden = false; $('#evR').textContent = fillP(tx(res.line)); if (isTalk($('#evR').textContent)) talk(1100)
     addLog(fillP(tx(e.t)) + (L === 'ja' ? '：' : ': ') + fillP(tx(e.o[i].t)), '')
     hud()
     const go = () => { if (run !== myRun || pickRun !== id || $('#ev').hidden) return; $('#ev').hidden = true; if (st.end) return finish(); paused = false; lastT = performance.now() }
@@ -198,7 +272,7 @@ window.__jsUp = true
     const s = $('#eStamp'); if (!relang) { s.classList.remove('in'); setTimeout(() => s.classList.add('in'), window.__dsFast ? 0 : 500) } else s.classList.add('in')
     shareP = makeShare()
   }
-  $('#bAgain').onclick = () => { sfx('key', { vol: 0.5 }); show('vSetup'); renderSetup() }
+  $('#bAgain').onclick = () => { sfx('key', { vol: 0.5 }); openQuiz() }
 
   // ---- 共有（結末を1枚の画像に） ----
   let shareP = null

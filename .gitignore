@@ -4,3 +4,5 @@ shots/
 art/prompts/
 art/mkprompts.mjs
 art/gen.sh
+art/mkanime.mjs
+art/prompts-anime/

@@ -24,3 +24,17 @@ for (const [sn, [h0, m0]] of Object.entries(SHARES)) for (const [pn, f] of Objec
   }
   console.log(sn.padEnd(6), pn.padEnd(6), 'avg', Math.round(days / N), 'reach360', Math.round(reach / N * 100) + '%', JSON.stringify(Object.fromEntries(Object.entries(ends).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round(v / N * 100)]))))
 }
+// あなたの性格（最初の質問）ごと: 5:5・気分で選ぶ人・ほかの答えはくじ。1つの答えだけで結末が決まりすぎていないか見る
+if (process.argv[3] === 'my') {
+  const OPT = { tidy: ['neat', 'mid', 'loose'], money: ['save', 'mid', 'spend'], voice: ['direct', 'calm', 'hold'], solo: ['0', '1', '2'], mend: ['sorry', 'wait', 'skip'], rely: ['yes', 'mid', 'no'] }
+  for (const [k, vs] of Object.entries(OPT)) for (const v of vs) {
+    const ends = {}
+    for (let i = 1; i <= N; i++) {
+      const rr = DS.rng(i * 31), my = {}; for (const [k2, v2] of Object.entries(OPT)) my[k2] = v2[Math.floor(rr() * 3)]; my[k] = v
+      const s = DS.newGame({ seed: i * 7919, h0: 0.5, m0: 0.5, my })
+      for (let g = 0; g < 2000; g++) { const r = DS.step(s); if (r === 'end') break; if (r === 'event') DS.choose(s, (process.argv[4] === 'rand' ? PLAY.rand : PLAY.mood)(s)); else DS.world(s); if (s.end) break }
+      const ek = s.end; ends[ek] = (ends[ek] || 0) + 1
+    }
+    console.log('my', k.padEnd(5), v.padEnd(6), JSON.stringify(Object.fromEntries(Object.entries(ends).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round(v / N * 100)]))))
+  }
+}

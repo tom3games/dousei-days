@@ -62,11 +62,57 @@ window.DS_DATA = (function () {
     const E = ENDS[end], v = E.by && why && E.by[why]
     return { img: E.img, pos: E.pos, tint: E.tint || '', ja: (v && v.ja) || E.ja, en: (v && v.en) || E.en, line: (v && v.line) || E.line }
   }
+  // 最初の一問一答。v は答えの値（h・m は割）
+  const QUIZ = [
+    { k: 'you', q: T('あなたは？', 'You are...'), o: [['m', T('男', 'A man')], ['f', T('女', 'A woman')]] },
+    { k: 'them', q: T('一緒に住む相手は？', 'You will live with...'), o: [['m', T('男', 'A man')], ['f', T('女', 'A woman')]] },
+    { k: 'h', q: T('家事、あなたはどれくらいやる？', 'How much of the housework will you do?'), o: [[8, T('ほとんど自分がやる', 'Nearly all of it')], [6, T('自分が少し多め', 'A bit more than half')], [5, T('ちょうど半分', 'Exactly half')], [4, T('相手が少し多め', 'A bit less than half')], [2, T('ほとんど相手に任せる', 'Leave most to them')]] },
+    { k: 'm', q: T('家賃と生活費、あなたはどれくらい出す？', 'How much of the rent and bills will you pay?'), o: [[8, T('ほとんど自分が出す', 'Nearly all of it')], [6, T('自分が少し多め', 'A bit more than half')], [5, T('きっちり半分', 'Exactly half')], [4, T('相手が少し多め', 'A bit less than half')], [2, T('ほとんど相手に出してもらう', 'Let them pay most')]] },
+    { k: 'tidy', q: T('帰ってきて脱いだ服、どうする？', 'Home from work. Your clothes go...'), o: [['neat', T('すぐハンガーにかける', 'Straight onto a hanger')], ['mid', T('とりあえず椅子の背にかける', 'Over the back of a chair')], ['loose', T('気づいたら床に山ができている', 'Into a pile on the floor')]] },
+    { k: 'money', q: T('給料日、まず何をする？', 'Payday. First you...'), o: [['save', T('先に貯金に回す', 'Move some into savings')], ['mid', T('決めた分だけ使う', 'Spend only what you planned')], ['spend', T('ずっと欲しかった物を買う', 'Buy that thing you wanted')]] },
+    { k: 'voice', q: T('相手の一言にイラッとした。どうする？', 'Something they said annoys you. You...'), o: [['direct', T('その場で言う', 'Say so right away')], ['calm', T('落ち着いてから話す', 'Talk once you have cooled down')], ['hold', T('言わずにのみこむ', 'Swallow it and say nothing')]] },
+    { k: 'solo', q: T('休みの日の理想は？', 'Your ideal day off?'), o: [['0', T('ずっと二人で過ごす', 'Together all day')], ['1', T('半日くらいは別々に', 'Apart for half the day')], ['2', T('一人の時間がないと無理', 'I need time alone')]] },
+    { k: 'mend', q: T('喧嘩した次の朝、あなたは？', 'The morning after a fight, you...'), o: [['sorry', T('自分から謝る', 'Apologize first')], ['wait', T('相手が話しかけるのを待つ', 'Wait for them to speak')], ['skip', T('何もなかったことにする', 'Act like nothing happened')]] },
+    { k: 'rely', q: T('へとへとの日。「疲れた」と言える？', 'A draining day. Can you say "I am tired"?'), o: [['yes', T('すぐ言える', 'Right away')], ['mid', T('聞かれたら言う', 'If they ask')], ['no', T('言えずにがんばってしまう', 'No, I just push through')]] },
+  ]
+  // あなたのタイプ: 片付け × イラッとした時。説明は目立つ癖から2つ
+  const TW = { neat: T('きっちり', 'Neat'), mid: T('ほどほど', 'Easygoing'), loose: T('おおらか', 'Laid-back') }
+  const VW = { direct: T('まっすぐ', 'Straight-talker'), calm: T('話し合い', 'Talker'), hold: T('ためこみ', 'Bottler') }
+  const DESC = [
+    ['rely', 'no', T('しんどくても「大丈夫」と言ってしまう', 'Says "I am fine" when you are not')],
+    ['solo', '2', T('一人の時間が切れると、しおれる', 'Wilts without time alone')],
+    ['voice', 'hold', T('イラッとしても、のみこむ', 'Swallows every little annoyance')],
+    ['mend', 'skip', T('喧嘩は寝たら忘れる（ことにする）', 'Sleeps off every fight (or pretends to)')],
+    ['money', 'spend', T('給料日は気が大きくなる', 'Feels rich on payday')],
+    ['tidy', 'neat', T('散らかった部屋がとにかく気になる', 'Cannot stand a messy room')],
+    ['voice', 'direct', T('思ったことはその場で言う', 'Says it the moment you think it')],
+    ['solo', '0', T('休みはずっと一緒にいたい', 'Wants every day off together')],
+    ['mend', 'sorry', T('喧嘩の後は自分から折れる', 'Makes up first after a fight')],
+    ['money', 'save', T('お金の使い道は先に決めたい', 'Plans every yen ahead')],
+    ['tidy', 'loose', T('部屋が多少散らかっても平気', 'Fine with a bit of mess')],
+    ['rely', 'yes', T('疲れたら素直に頼れる', 'Leans on them when tired')],
+  ]
+  function myType(my) {
+    const name = T(`${TW[my.tidy].ja}・${VW[my.voice].ja}タイプ`, `The ${TW[my.tidy].en} ${VW[my.voice].en}`)
+    const d = DESC.filter(([k, v]) => my[k] === v).slice(0, 2).map(x => x[2])
+    if (!d.length) d.push(T('どんな相手とも、そこそこやっていける', 'Gets along well enough with anyone'))
+    return { name, desc: d }
+  }
+  // あなたの癖が出る一行（早送りの間に流れる）
+  const MINE = {
+    hold: [T('あなた：言いかけて、やめた', 'You: started to say it, then stopped')],
+    neatZ: [T('あなた：{p}の靴下を拾うのが日課になった', 'You: picking up {p}\'s socks is now a daily task')],
+    looseK: [T('{p}があなたの脱いだ服をハンガーにかけていた', '{p} hung up the clothes you dropped')],
+    solo2: [T('あなた：一人でコンビニに行く時間が好きになった', 'You: a solo trip to the store feels like a holiday')],
+    relyNo: [T('あなた：「大丈夫」が口ぐせになった', 'You: "I am fine" has become a habit')],
+    spend: [T('あなた：通販の箱を玄関の陰に隠した', 'You: hid a delivery box behind the door')],
+    saveR: [T('あなた：{p}の買い物袋を見て、黙って家計簿をつけた', 'You: saw {p}\'s shopping bags and silently updated the budget')],
+  }
   const UI = {
     ja: {
       t1: '同棲、', t2: '何日もつ？', sub: '家事とお金、どっちが持つ？ 1年分の毎日を早送りで見る', start: '同棲をはじめる', howto: '遊び方', close: '閉じる', load: '部屋を片付けています',
-      how: ['最初に、二人の性別と、家事とお金をあなたが何割持つかを決める', '毎日が早送りで流れる。ときどき出来事が起きて、どうするか選ぶ', '背負いすぎるとあなたが擦り切れる。相手に寄せすぎると相手が出ていく', '相手の限界は見えない。ため息や返事の短さで読む', '約束した分担は、相手の性格で少しずつずれていく。話し合いの日に直せる', '1年もったら、最後の選択'],
-      note: '登場する人物は架空です', setupT: '同棲のきまり', you: 'あなた', them: '相手', male: '男', female: '女', house: '家事', money: 'お金', youHold: 'あなたが持つ', wari: n => `${n}割`, go: 'このきまりで住みはじめる',
+      how: ['最初の質問に答える。性別・家事とお金の分担・あなたの性格が決まる', '毎日が早送りで流れる。ときどき出来事が起きて、どうするか選ぶ', '背負いすぎるとあなたが擦り切れる。相手に寄せすぎると相手が出ていく', '相手の限界は見えない。ため息や返事の短さで読む', '約束した分担は、相手の性格で少しずつずれていく。話し合いの日に直せる', '1年もったら、最後の選択'],
+      note: '登場する人物は架空です', setupT: '同棲のきまり', qBack: '戻る', youAre: 'あなたは', goType: 'この二人で住みはじめる', yourType: t => `あなたは「${t}」`, you: 'あなた', them: '相手', male: '男', female: '女', house: '家事', money: 'お金', youHold: 'あなたが持つ', wari: n => `${n}割`, go: 'このきまりで住みはじめる',
       dayN: n => `${n}日目`, date: (mo, d) => `${mo}月${d}日`, gauge: 'あなたの余裕', split: (a, b) => `家事 あなた${a}割 ／ お金 あなた${b}割`, fast: '早送り', world: '世間の目',
       endDays: n => `同棲 ${n}日`, promise: '約束', actual: '実際', memories: '思い出', again: 'もう一回', post: 'Xでポスト', youWere: (a, b) => `あなた（${a}）と${b}`,
       share: (n, end, a, b) => `同棲、何日もつ？で${n}日、結末は「${end}」でした。家事は約束${a}割、実際${b}割。 #同棲何日もつ #同棲シミュレーター`,
@@ -74,13 +120,13 @@ window.DS_DATA = (function () {
     },
     en: {
       t1: 'Living Together:', t2: 'How Long?', sub: 'Chores and money. Who carries what? Watch a year fly by', start: 'Move in', howto: 'How to play', close: 'Close', load: 'Tidying up the flat',
-      how: ['First pick both genders and how much of the chores and money you carry', 'Days fly by. Now and then something happens and you choose', 'Carry too much and you burn out. Push too much on them and they leave', 'You cannot see their limit. Read the sighs and short answers', 'The split you promised drifts with their habits. Fix it on talk days', 'Last a year, and you face one final choice'],
-      note: 'Everyone here is fictional', setupT: 'House Rules', you: 'You', them: 'Partner', male: 'Man', female: 'Woman', house: 'Chores', money: 'Money', youHold: 'you carry', wari: n => `${n * 10}%`, go: 'Move in with these rules',
+      how: ['Answer the first questions: genders, how you split chores and money, and your personality', 'Days fly by. Now and then something happens and you choose', 'Carry too much and you burn out. Push too much on them and they leave', 'You cannot see their limit. Read the sighs and short answers', 'The split you promised drifts with their habits. Fix it on talk days', 'Last a year, and you face one final choice'],
+      note: 'Everyone here is fictional', setupT: 'House Rules', qBack: 'Back', youAre: 'You are', goType: 'Move in together', yourType: t => `You are "${t}"`, you: 'You', them: 'Partner', male: 'Man', female: 'Woman', house: 'Chores', money: 'Money', youHold: 'you carry', wari: n => `${n * 10}%`, go: 'Move in with these rules',
       dayN: n => `Day ${n}`, date: (mo, d) => `${['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mo]} ${d}`, gauge: 'Your energy', split: (a, b) => `Chores: you ${a * 10}% / Money: you ${b * 10}%`, fast: 'Faster', world: 'The world says',
       endDays: n => `${n} days together`, promise: 'Promised', actual: 'Actually', memories: 'Moments', again: 'Again', post: 'Post on X', youWere: (a, b) => `You (${a}) and ${b}`,
       share: (n, end, a, b) => `Living Together: How Long? ${n} days, ending: "${end}". Chores promised ${a * 10}%, actually ${b * 10}%. #同棲何日もつ #同棲シミュレーター #LivingTogether #cohabitation`,
       saved: 'Image saved. Attach it to your post on X', chooseHint: 'What do you do?', credit: 'Sound: StarNinjas, rubberduck, Kenney (CC0), Wikimedia Commons (public domain)',
     },
   }
-  return { NAME, CHORE, PAY, HINT, SIGN, WORLD, ENDS, UI, traitLine, endInfo }
+  return { NAME, CHORE, PAY, HINT, SIGN, WORLD, ENDS, UI, QUIZ, MINE, traitLine, endInfo, myType }
 })()
