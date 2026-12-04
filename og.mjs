@@ -6,7 +6,7 @@ const PORT = 6399, srv = spawn(process.execPath, ['server.mjs'], { cwd: import.m
 const R = '/'
 const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200, height: 630 } })
 import { writeFileSync } from 'node:fs'
-const F = '/private/tmp/claude-501/-Users-tomoki-Desktop-tmk-hub/33efed27-6b21-4a94-9d81-07e3504be97f/scratchpad/ds-og.html'.replace('/private/tmp/claude-501/-Users-tomoki-Desktop-tmk-hub/33efed27-6b21-4a94-9d81-07e3504be97f/scratchpad', import.meta.dirname + '/shots')
+const F = import.meta.dirname + '/shots/ds-og.html'
 writeFileSync(F, `<!doctype html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@700;900&display=block" rel="stylesheet">
 <style>*{margin:0;box-sizing:border-box}body{width:1200px;height:630px;overflow:hidden;position:relative;font-family:'Zen Maru Gothic';background:#2a2522}
 .bg{position:absolute;inset:0;background:url(${R}img/a_room.webp) center 60%/cover;filter:brightness(.62) saturate(.9)}
