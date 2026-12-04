@@ -123,7 +123,7 @@ await t('結末: 半々で1年もつと最後の選択。プロポーズ・こ�
     await p.click('#bStart'); await p.click('#bGo'); await p.evaluate(() => { DSG.begin({ seed: 11, tidy: 'kirei', spend: 'kenyaku' }) })
     const r = await playTo(p, { pick: `e === DSG.C.PROPOSE ? ${k} : 0` }); out[k] = r
   }
-  expect(out[0].day === 360 && ['marry', 'notyet', 'breakup'].includes(out[0].end) && out[1].end === 'stay' && out[2].end === 'apart', JSON.stringify(out)); return Object.values(out).map(x => x.end)
+  expect(out[0].day === 365 && ['marry', 'notyet', 'breakup'].includes(out[0].end) && out[1].end === 'stay' && out[2].end === 'apart', JSON.stringify(out)); return Object.values(out).map(x => x.end)
 })
 await t('結果: 同棲N日・結末の判子・約束と実際・思い出3つ・共有の画像1080x1350・文に #同棲何日もつ #同棲シミュレーター', async () => {
   await p.waitForTimeout(900)
@@ -142,6 +142,108 @@ await t('出来事の文に {p} や {a} が残らない（全出来事・全選�
 await t('世間の目: 男でも女でも、言われることがある（両方向）', async () => {
   const r = await p.evaluate(() => { const C = DSG.C, keys = new Set(); for (const you of ['m', 'f']) for (const [h, m] of [[.2, .2], [.8, .8], [.5, .5], [.3, .7], [.7, .3]]) { const s = C.newGame({ seed: 3, h0: h, m0: m, you }); s.day = 100; s.worldAt = 0; const w = C.world(s); keys.add(w.k) } return [...keys] })
   expect(r.some(k => k.startsWith('m')) && r.some(k => k.startsWith('f')) && r.length >= 6, r.join(',')); return r
+})
+
+// ---- レビューの指摘で足した検査 ----
+await t('世間の目: 同じ分担なら、男でも女でも減る量が同じ（状況だけで決まる）', async () => {
+  const r = await p.evaluate(() => { const C = DSG.C, bad = []; for (const [h, m] of [[.2, .2], [.8, .8], [.5, .5], [.3, .7], [.7, .3], [.9, .1], [.1, .9]]) { const hit = {}; for (const you of ['m', 'f']) { const s = C.newGame({ seed: 3, h0: h, m0: m, you }); s.day = 100; s.worldAt = 0; hit[you] = C.world(s).hit } if (hit.m !== hit.f) bad.push(h + ':' + m + ' ' + JSON.stringify(hit)) } return bad })
+  expect(!r.length, r.join(' / '))
+})
+await t('冷たい選択ばかり（毎回仲が一番下がる）は、年内か最後に破局する。360日目の「このまま」も仲40未満なら断られる', async () => {
+  const r = await p.evaluate(() => { const C = DSG.C, out = { fight: 0, refuse: 0, cold: 0, other: 0 }, N = 120; for (let i = 1; i <= N; i++) { const s = C.newGame({ seed: i * 7919, h0: .5, m0: .5 }); for (let g = 0; g < 2000; g++) { const r = C.step(s); if (r === 'end') break; if (r === 'event') { const e = s.ev; if (e === C.PROPOSE) { C.choose(s, 1); break } let b = 0, bv = 1e9; e.o.forEach((o, k) => { const fx = typeof o.fx === 'function' ? o.fx(Object.assign(Object.create(s), { lastRoll: .9 })) : o.fx; const v = (fx.love || 0) * 1.2 + (fx.pt || 0) * .5; if (v < bv) { bv = v; b = k } }); C.choose(s, b) } else C.world(s); if (s.end) break } if (s.end === 'breakup') out[s.why || 'other']++; else out.other++ } return out })
+  expect(r.other / 120 < 0.15 && r.cold > 0 && r.fight / 120 > 0.3, JSON.stringify(r)); return r
+})
+await t('プロポーズの結果に合う一行: 仲が低い→断られる／余裕が尽きかけ→休もう／仲が中くらい→まだ決めきれない／このまま×仲低い→無理', async () => {
+  const r = await p.evaluate(() => { const C = DSG.C, D = DSG.D, res = {}; const run = (love, me, pt, i) => { const s = C.newGame({ seed: 1 }); s.love = love; s.me = me; s.pt = pt; s.day = 360; s.ev = C.PROPOSE; C.choose(s, i); return { end: s.end, why: s.why, day: s.day, line: D.endInfo(s.end, s.why).line.ja } }
+    res.low = run(30, 80, 80, 0); res.tired = run(96, 10, 80, 0); res.mid = run(50, 80, 80, 0); res.ptT = run(90, 80, 10, 0); res.cold = run(30, 80, 80, 1); res.ok = run(90, 80, 80, 1); return res })
+  expect(r.low.end === 'breakup' && !/靴下/.test(r.low.line) && r.tired.end === 'notyet' && /休/.test(r.tired.line) && r.mid.end === 'notyet' && /決めきれない/.test(r.mid.line) && /余裕/.test(r.ptT.line) && r.cold.end === 'breakup' && /無理/.test(r.cold.line) && r.ok.end === 'stay' && r.ok.day === 365, JSON.stringify(r)); return r
+})
+await t('同棲の日数は1年もったら365日。共有文・結果にも出る', async () => {
+  const q = await open(browser); await q.click('#bStart'); await q.click('#bGo'); await q.evaluate(() => { DSG.begin({ seed: 11, tidy: 'kirei', spend: 'kenyaku' }) })
+  const r = await playTo(q, { pick: 'e === DSG.C.PROPOSE ? 1 : 0' }); await q.waitForTimeout(900); const d = await q.evaluate(() => document.querySelector('#eDays').textContent); await q.context().close()
+  expect(r.day === 365 && r.end === 'stay' && d === '同棲 365日', JSON.stringify({ r, d }))
+})
+await t('結果に相手の性格の一行（ずぼら・浪費など）が出る', async () => {
+  const r = await p.evaluate(() => { const D = DSG.D, out = []; for (const [t, sp] of [['zubora', 'rouhi'], ['kirei', 'kenyaku'], ['futsu', 'futsu'], ['zubora', 'futsu'], ['futsu', 'rouhi']]) out.push(D.traitLine(t, sp).ja); return out })
+  expect(/ずぼら/.test(r[0]) && /浪費/.test(r[0]) && /きれい好き/.test(r[1]) && /倹約/.test(r[1]) && /普通/.test(r[2]) && /ずぼらだった/.test(r[3]) && /浪費家だった/.test(r[4]), r.join('|'))
+  const q = await open(browser); await q.click('#bStart'); await q.click('#bGo'); await q.evaluate(() => { DSG.begin({ seed: 5, tidy: 'zubora', spend: 'rouhi' }) }); await playTo(q); await q.waitForTimeout(900)
+  const t = await q.evaluate(() => document.querySelector('#eTrait').textContent); await q.context().close(); expect(/ずぼら/.test(t) && /浪費/.test(t), t); return t
+})
+await t('相手が男でも女でも、{I} が入る台詞は合う（私・俺）。ほかに性別の決まった語が無い', async () => {
+  const r = await p.evaluate(() => { const bad = []; const check = (t, where) => { if (t && /[私彼嫁]/.test(t.ja || '')) bad.push(where + ':' + t.ja) }; for (const e of DSG.C.EVENTS) { check(e.t, e.k); check(e.s, e.k); for (const o of e.o) { check(o.t, e.k); if (typeof o.r !== 'function') check(o.r, e.k) } } for (const [k, v] of Object.entries(DSG.D.WORLD)) if (/嫁/.test(v.ja)) bad.push(k); return bad })
+  expect(!r.length, r.join(' / '))
+  const q = await open(browser); await q.click('#bStart'); await q.click('#bGo')
+  const t = await q.evaluate(() => { const raw = DSG.C.EVENTS.find(e => e.k === 'fight').o[0].r.ja; DSG.setThem('m'); const m = DSG.fillP(raw); DSG.setThem('f'); const f = DSG.fillP(raw); return { m, f } }); await q.context().close()
+  expect(/俺/.test(t.m) && !/私/.test(t.m) && /私/.test(t.f) && !/\{I\}/.test(t.m + t.f), JSON.stringify(t))
+})
+await t('出来事に、相手から差し出す・譲る物がある（3つ以上）', async () => {
+  const r = await p.evaluate(() => DSG.C.EVENTS.filter(e => ['ptCook', 'ptRent', 'ptSorry'].includes(e.k)).length); expect(r === 3, String(r))
+})
+await t('家賃は1か月目に出ない（先月もそれ言ってなかった？が合う）', async () => { const r = await p.evaluate(() => DSG.C.EVENTS.find(e => e.k === 'rent').from); expect(r >= 31, String(r)) })
+await t('出来事のカードが開いて0.4秒ほどは押せない（早送りの指の誤タップ防止）。薄く見えて、あとで押せる', async () => {
+  const q = await open(browser); await q.click('#bStart'); await q.click('#bGo'); await q.evaluate(() => { window.__dsSpeed = 20 }); await q.waitForSelector('#ev:not([hidden])', { timeout: 20000 }); await q.evaluate(() => { window.__dsSpeed = 1 })
+  const a = await q.evaluate(() => { const b = document.querySelector('#evO button:nth-child(3)'); const op = getComputedStyle(b).opacity; b.click(); return { dis: b.disabled, op, picked: !document.querySelector('#evR').hidden, picks: DSG.st.picks.length } })
+  await q.waitForTimeout(700)
+  const b = await q.evaluate(() => { const bt = document.querySelector('#evO button:nth-child(3)'); const d = bt.disabled; bt.click(); return { dis: d, picked: !document.querySelector('#evR').hidden } }); await q.context().close()
+  expect(a.dis && +a.op < 0.8 && !a.picked && a.picks === 0 && !b.dis && b.picked, JSON.stringify({ a, b }))
+})
+await t('遊ぶ画面でも消音ボタンがあり、押すと切り替わり、ほかの表示と重ならない（3サイズ）', async () => {
+  const out = []
+  for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) {
+    const q = await open(browser, { viewport: { width: w, height: h } }); await q.click('#bStart'); await q.click('#bGo'); await q.waitForTimeout(400)
+    const r = await q.evaluate(() => { const R = s => { const e = document.querySelector(s); const b = e.getBoundingClientRect(); return { x0: b.left, x1: b.right, y0: b.top, y1: b.bottom, vis: !!e.offsetParent } }; const m = R('#bMuteP'), f = R('#bFast'), st = R('#stat'), lg = R('#log'); const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1; const before = Snd.muted; document.querySelector('#bMuteP').click(); const after = Snd.muted; document.querySelector('#bMuteP').click(); return { vis: m.vis, over: [hit(m, f), hit(m, st), hit(m, lg)], toggled: before !== after, corner: document.querySelector('#corner').hidden, inside: m.x1 <= innerWidth && m.y1 <= innerHeight } })
+    if (!r.vis || r.over.some(Boolean) || !r.toggled || !r.corner || !r.inside) out.push(`${w} ${JSON.stringify(r)}`); await q.context().close()
+  }
+  expect(!out.length, out.join(' / '))
+})
+await t('世間の目・限界の合図の行は、読めるよう約1.5秒、日めくりが止まる', async () => {
+  const q = await open(browser); await q.click('#bStart'); await q.click('#bGo'); await q.waitForTimeout(300)
+  await q.evaluate(() => { DSG.st.worldAt = 0 }); await q.waitForSelector('#log p.w', { timeout: 5000 })
+  const d0 = await q.evaluate(() => DSG.st.day); await q.waitForTimeout(1100); const d1 = await q.evaluate(() => DSG.st.day); await q.waitForTimeout(900); const d2 = await q.evaluate(() => DSG.st.day); await q.context().close()
+  expect(d1 - d0 <= 1 && d2 > d1, JSON.stringify({ d0, d1, d2 }))
+})
+await t('一行の枠: 世間の目の長い行も折り返して、オチまで見える（日本語・英語・360/390幅）', async () => {
+  const out = []
+  for (const lang of ['ja', 'en']) for (const [w, h] of [[360, 640], [390, 844]]) {
+    const q = await open(browser, { viewport: { width: w, height: h } }, '?lang=' + lang); await q.click('#bStart'); await q.click('#bGo'); await q.waitForTimeout(300)
+    const r = await q.evaluate(async () => { const worst = []; for (const k of Object.keys(DSG.D.WORLD)) { DSG.st.worldAt = 0; DSG.st.you = k[0] === 'm' ? 'm' : 'f'; const box = document.querySelector('#log'); box.innerHTML = ''; const p = document.createElement('p'); const kb = document.createElement('span'); kb.className = 'k'; kb.textContent = DSG.D.UI.ja.world; p.className = 'w'; p.appendChild(kb); p.appendChild(document.createTextNode(DSG.D.WORLD[k][document.documentElement.lang === 'en' ? 'en' : 'ja'].replace('{p}', 'Misaki'))); box.appendChild(p); await new Promise(r => requestAnimationFrame(r)); const bp = p.getBoundingClientRect(), bb = box.getBoundingClientRect(); if (p.scrollWidth > p.clientWidth + 1 || bp.bottom > bb.bottom + 1) worst.push(k) } return worst })
+    if (r.length) out.push(`${lang} ${w} ${r.join(',')}`); await q.context().close()
+  }
+  expect(!out.length, out.join(' / '))
+})
+await t('共有画像: 判子・文字・表の行が枠に収まり、重ならない（全結末×理由×日英）', async () => {
+  const q = await open(browser); await q.click('#bStart'); await q.click('#bGo'); await q.evaluate(() => { DSG.begin({ seed: 5 }) })
+  const bad = await q.evaluate(async () => {
+    const out = []; const st = DSG.st
+    const cases = [['marry'], ['notyet', 'love'], ['notyet', 'me'], ['notyet', 'pt'], ['notyet'], ['stay'], ['apart'], ['letter'], ['burnout'], ['breakup', 'fight'], ['breakup', 'refuse'], ['breakup', 'cold']]
+    for (const lang of ['ja', 'en']) { DSG.setLang(lang); for (const [end, why] of cases) for (const [h0, m0] of [[.5, .5], [1, 0], [0, 1]]) { st.end = end; st.why = why || null; st.h0 = h0; st.m0 = m0; st.day = 365; st.nd = 365; st.hSum = 365 * .55; st.mSum = 365 * .45; await DSG.makeShare(); const m = DSG.shareMeta; const tag = `${lang}/${end}${why ? ':' + why : ''}/${h0}`
+      const s = m.stamp; if (s.x0 < 70 || s.x1 > 1010 || s.y0 < 70 || s.y1 > 710) out.push(tag + ' 判子 ' + JSON.stringify(s, (k, v) => typeof v === 'number' ? Math.round(v) : v))
+      for (const r of m.rows) { for (let i = 0; i < r.length; i++) { if (r[i].x0 < 70 || r[i].x1 > 1010) out.push(tag + ' 行はみ出し'); if (i && r[i].x0 < r[i - 1].x1 + 4) out.push(tag + ' 行重なり') } }
+      for (const t of m.texts) if (t.x0 < 70 || t.x1 > 1010) out.push(tag + ' 文字はみ出し') } }
+    DSG.setLang('ja'); return out.slice(0, 8) })
+  await q.context().close(); expect(!bad.length, bad.join(' / '))
+})
+await t('英語: 約束0割が「00%」にならない／遊び方の音の表記も英語／共有の文に英語のタグ', async () => {
+  const q = await open(browser, {}, '?lang=en'); await q.evaluate(() => { localStorage.setItem('dousei-days', JSON.stringify({ lang: 'en', h: 0, m: 5, you: 'm', them: 'f' })) }); await q.reload(); await q.waitForFunction(() => window.__dsReady)
+  await q.click('#bHow'); const how = await q.evaluate(() => document.querySelector('.howBox').innerText); await q.click('#howBtn')
+  await q.click('#bStart'); await q.click('#bGo'); await q.evaluate(() => { window.__dsSpeed = 60; window.__dsFast = true })
+  const seen = await q.evaluate(async () => { for (let i = 0; i < 3000; i++) { await new Promise(r => setTimeout(r, 10)); const e = DSG.st.ev; if (!document.querySelector('#ev').hidden && document.querySelector('#evR').hidden) { if (e.talk) return document.querySelector('#evS').textContent; DSG.pickOpt(0) } if (!document.querySelector('#vEnd').hidden) break } return '' })
+  await q.evaluate(() => { window.__dsSpeed = 1 })
+  const tag = await q.evaluate(() => DSG.D.UI.en.share(10, 'Still together', 5, 5))
+  await q.context().close(); expect(/promised 0%/i.test(seen) && !/00%/.test(seen) && !/[ぁ-んァ-ヶ一-龠]/.test(how) && /#LivingTogether/.test(tag), JSON.stringify({ seen, how: how.slice(-90), tag: tag.slice(-60) }))
+})
+await t('結末の写真: 結末ごとに切り取りか色を変えて、置き手紙・破局・円満、このまま・もう少しが同じ見た目にならない', async () => {
+  const r = await p.evaluate(() => { const D = DSG.D, seen = {}, dup = []; for (const [e, w] of [['marry'], ['notyet'], ['stay'], ['apart'], ['letter'], ['burnout'], ['breakup', 'fight']]) { const i = D.endInfo(e, w), k = i.img + '|' + i.pos + '|' + i.tint; if (seen[k]) dup.push(e + '=' + seen[k]); seen[k] = e } return dup }); expect(!r.length, r.join(','))
+})
+await t('保存の通知は「もう一回」ボタンに重ならない', async () => {
+  const q = await open(browser); await q.click('#bStart'); await q.click('#bGo'); await playTo(q); await q.waitForTimeout(900)
+  const r = await q.evaluate(() => { DSG.toast('画像を保存しました。Xの投稿に添えてください'); const a = document.querySelector('#toast').getBoundingClientRect(), b = document.querySelector('#bAgain').getBoundingClientRect(), c = document.querySelector('#bPost').getBoundingClientRect(); const hit = (x, y) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom; return { again: hit(a, b), post: hit(a, c) } }); await q.context().close(); expect(!r.again && !r.post, JSON.stringify(r))
+})
+await t('遊ぶ画面の相手の表情: 始めはふつう。合図の行で変わる（笑顔だけ固定にならない）', async () => {
+  const q = await open(browser); await q.click('#bStart'); await q.click('#bGo'); await q.waitForTimeout(500)
+  const a = await q.evaluate(() => document.querySelector('#ptImg').getAttribute('src'))
+  const srcs = await q.evaluate(async () => { const set = new Set(); window.__dsSpeed = 8; for (let i = 0; i < 150; i++) { await new Promise(r => setTimeout(r, 60)); set.add(document.querySelector('#ptImg').getAttribute('src')); if (!document.querySelector('#ev').hidden && document.querySelector('#evR').hidden) DSG.pickOpt(0) } window.__dsSpeed = 1; return [...set] }); await q.context().close()
+  expect(/img\/f\.webp$/.test(a) && srcs.length >= 2, JSON.stringify({ a, srcs }))
 })
 await t('英語: 全部の文字が英語（かな・漢字が残らない）', async () => {
   await p.evaluate(() => { localStorage.setItem('dousei-days', JSON.stringify({ lang: 'en', h: 5, m: 5, you: 'm', them: 'f' })) }); await p.reload(); await p.waitForFunction(() => window.__dsReady)

@@ -26,8 +26,8 @@ window.__jsUp = true
   const played = {}
   function sfx(n, o) { played[n] = (played[n] || 0) + 1; try { return Snd.play(n, o) } catch (e) { return null } }
   const ambOn = () => { try { Snd.init(); Snd.loop('amb', S + 'commons_fridge_Inside_of_refrigerator.mp3', 0.12, 0.8); Snd.loop('clock', S + 'commons_clock_LA2_kitchen_clock.mp3', 0.1, 0.8) } catch (e) {} }
-  function muteIco() { $('#bMute').style.opacity = Snd.muted ? 0.45 : 1; $('#bMute').setAttribute('aria-pressed', Snd.muted ? 'true' : 'false') }
-  $('#bMute').onclick = () => { Snd.init(); Snd.setMute(!Snd.muted); save.mute = Snd.muted; store(); muteIco() }
+  function muteIco() { for (const b of document.querySelectorAll('.bMute')) { b.style.opacity = Snd.muted ? 0.45 : 1; b.setAttribute('aria-pressed', Snd.muted ? 'true' : 'false') } }
+  for (const b of document.querySelectorAll('.bMute')) b.onclick = () => { Snd.init(); Snd.setMute(!Snd.muted); save.mute = Snd.muted; store(); muteIco() }
   muteIco()
 
   // ---- 画像 ----
@@ -37,7 +37,7 @@ window.__jsUp = true
 
   // ---- 言語・画面 ----
   const name = () => tx(D.NAME[st ? st.them : save.them])
-  const fillP = s => s.replace(/\{p\}/g, name())
+  const fillP = s => s.replace(/\{p\}/g, name()).replace(/\{I\}/g, L === 'ja' ? ((st ? st.them : save.them) === 'm' ? '俺' : '私') : 'I')
   function applyLang() {
     const u = U(); document.documentElement.lang = L; $('#bLang').textContent = L === 'ja' ? 'EN' : 'JA'
     $('#t1').textContent = u.t1; $('#t2').textContent = u.t2; $('#tSub').textContent = u.sub; $('#bStart').textContent = u.start; $('#bHow').setAttribute('aria-label', u.howto); $('#tNote').textContent = u.note
@@ -45,7 +45,7 @@ window.__jsUp = true
     document.querySelectorAll('.seg button').forEach(b => { b.textContent = b.dataset.v === 'm' ? u.male : u.female })
     $('#bGo').textContent = u.go; $('#gLb').textContent = u.gauge; $('#bFastT').textContent = u.fast
     $('#bAgain').textContent = u.again; $('#bPost').setAttribute('aria-label', u.post); $('#thP').textContent = u.promise; $('#thA').textContent = u.actual; $('#tdH').textContent = u.house; $('#tdM').textContent = u.money
-    $('#howT').textContent = u.howto; $('#howBtn').textContent = u.close; $('#howNote').textContent = u.note; $('#loadT').textContent = u.load
+    $('#howT').textContent = u.howto; $('#howBtn').textContent = u.close; $('#howNote').textContent = u.note; $('#howCredit').textContent = u.credit; $('#loadT').textContent = u.load
     $('#howBody').innerHTML = ''; for (const s of u.how) { const li = document.createElement('li'); li.textContent = s; $('#howBody').appendChild(li) }
     document.title = L === 'ja' ? '同棲、何日もつ？ | 家事とお金の分担で1年を早送りする同棲シミュレーション' : 'Living Together: How Long?'
     renderSetup(); if (st && !$('#vPlay').hidden) hud(); if (!$('#vEnd').hidden && st) renderEnd(true)
@@ -70,12 +70,12 @@ window.__jsUp = true
   $('#howBtn').onclick = () => { $('#how').hidden = true }
 
   // ---- 1年を早送り ----
-  let st = null, run = 0, acc = 0, lastT = 0, paused = false, fast = false, faceUntil = 0, faceK = 'n', logs = []
+  let st = null, run = 0, acc = 0, lastT = 0, paused = false, fast = false, faceUntil = 0, faceK = 'n', logs = [], holdUntil = 0, quietDay = 0, lockUntil = 0
   const START = new Date(2026, 3, 1)
   const dateOf = n => { const d = new Date(START); d.setDate(d.getDate() + n - 1); return [d.getMonth() + 1, d.getDate()] }
   function begin(o = {}) {
     run++; st = C.newGame({ seed: o.seed || ((Math.random() * 1e9) | 0), h0: save.h / 10, m0: save.m / 10, you: save.you, them: save.them, tidy: o.tidy, spend: o.spend })
-    logs = []; acc = 0; paused = false; faceK = 'n'; faceUntil = 0; fast = false; $('#bFast').classList.remove('on'); $('#bFast').setAttribute('aria-pressed', 'false')
+    logs = []; acc = 0; holdUntil = 0; quietDay = 0; lockUntil = 0; paused = false; faceK = 'n'; faceUntil = 0; fast = false; $('#bFast').classList.remove('on'); $('#bFast').setAttribute('aria-pressed', 'false')
     for (const k of ['', '_h', '_c']) load(st.them + k)
     for (const k of ['end_ring', 'end_letter', 'end_burnout', 'end_stay']) load(k)
     $('#ev').hidden = true; show('vPlay'); hud(); renderLog()
@@ -85,7 +85,7 @@ window.__jsUp = true
   $('#bGo').onclick = () => { sfx('paper', { vol: 0.5 }); begin() }
   $('#bFast').onclick = () => { fast = !fast; $('#bFast').classList.toggle('on', fast); $('#bFast').setAttribute('aria-pressed', fast ? 'true' : 'false'); sfx('paper', { vol: 0.3 }) }
   function face() {
-    const k = performance.now() < faceUntil ? faceK : st.pt > 62 ? 'h' : st.pt < 30 || st.love < 30 ? 'c' : 'n'
+    const k = performance.now() < faceUntil ? faceK : st.pt < 35 || st.love < 35 ? 'c' : st.love > 78 && st.pt > 60 ? 'h' : 'n'
     const src = img(st.them + (k === 'n' ? '' : '_' + k)); if (!$('#ptImg').src.endsWith(src)) $('#ptImg').src = src
   }
   function hud() {
@@ -99,20 +99,28 @@ window.__jsUp = true
     const box = $('#log'); box.innerHTML = ''
     for (const l of logs) { const p = document.createElement('p'); if (l.cls) p.className = l.cls; if (l.k) { const k = document.createElement('span'); k.className = 'k'; k.textContent = l.k; p.appendChild(k) } p.appendChild(document.createTextNode(l.s)); box.appendChild(p) }
   }
-  // 早送りの間の一行。限界の合図を優先し、次に相手の癖、ふだんは家事とお金
+  // 早送りの間の一行。返すのは [文, 色, 止める長さ(ms), 相手の顔]。限界の合図・相手の癖・二人の空気は読める長さ止め、ふだんの家事とお金は流す
   function dailyLine() {
-    const r = Math.random()
-    if (st.pt < 22 && r < 0.5) return [tx(pick(D.SIGN.pt2)), 's']
-    if (st.pt < 42 && r < 0.4) return [tx(pick(D.SIGN.pt1)), 's']
-    if (st.me < 22 && r < 0.5) return [tx(pick(D.SIGN.me2)), 's']
-    if (st.me < 42 && r < 0.35) return [tx(pick(D.SIGN.me1)), 's']
-    if (st.love < 35 && r < 0.3) return [tx(pick(D.SIGN.cold)), '']
-    if (st.love > 78 && r < 0.2) return [tx(pick(D.SIGN.warm)), '']
-    if (r < 0.32) return [tx(pick(Math.random() < 0.55 ? D.HINT[st.tidy] : D.HINT[st.spend])), '']
-    if (r < 0.75) { const c = pick(D.CHORE), you = Math.random() < st.h; return [L === 'ja' ? `${c.ja}：${you ? 'あなた' : '{p}'}` : `${c.en}: ${you ? 'you' : '{p}'}`, ''] }
-    const p = pick(D.PAY), you = Math.random() < st.m, yen = (Math.floor(Math.random() * 60) + 8) * 100
-    return [L === 'ja' ? `${p.ja} ¥${yen.toLocaleString()}：${you ? 'あなた' : '{p}'}` : `${p.en} ¥${yen.toLocaleString()}: ${you ? 'you' : '{p}'}`, '']
+    if (st.day >= quietDay && Math.random() < 0.2) {
+      const c = []
+      const add = (arr, cls, hold, face, w) => { for (let i = 0; i < w; i++) c.push([tx(pick(arr)), cls, hold, face]) }
+      if (st.pt < 22) add(D.SIGN.pt2, 's', 1500, 'c', 3); else if (st.pt < 42) add(D.SIGN.pt1, 's', 1500, 'c', 2)
+      if (st.me < 22) add(D.SIGN.me2, 's', 1500, 'n', 3); else if (st.me < 42) add(D.SIGN.me1, 's', 1500, 'n', 2)
+      if (st.love < 35) add(D.SIGN.cold, '', 1100, 'c', 1)
+      if (st.love > 78) add(D.SIGN.warm, '', 1100, 'h', 1)
+      add(Math.random() < 0.55 ? D.HINT[st.tidy] : D.HINT[st.spend], '', 900, 'n', 1)
+      const r = pick(c); quietDay = st.day + 9; return r
+    }
+    if (Math.random() < 0.3) {
+      if (Math.random() < 0.55) { const c = pick(D.CHORE), you = Math.random() < st.h; return [L === 'ja' ? `${c.ja}：${you ? 'あなた' : '{p}'}` : `${c.en}: ${you ? 'you' : '{p}'}`, '', 0, null] }
+      const p = pick(D.PAY), you = Math.random() < st.m, yen = (Math.floor(Math.random() * 60) + 8) * 100
+      return [L === 'ja' ? `${p.ja} ¥${yen.toLocaleString()}：${you ? 'あなた' : '{p}'}` : `${p.en} ¥${yen.toLocaleString()}: ${you ? 'you' : '{p}'}`, '', 0, null]
+    }
+    return null
   }
+  // 読ませたい一行のあいだ、日めくりを止める（早送りでも。検査の bot は止めない）
+  const holdFor = ms => { if (!ms || window.__dsFast) return; holdUntil = performance.now() + ms / (window.__dsSpeed || 1) }
+  const flashFace = k => { if (!k) return; faceK = k; faceUntil = performance.now() + 1800; face() }
   function oneDay() {
     const r = C.step(st)
     if (st.day % 2 === 0) sfx('flip', { vol: fast ? 0.12 : 0.2, rate: 1.1 + Math.random() * 0.3 })
@@ -120,8 +128,8 @@ window.__jsUp = true
     if (r === 'end') { hud(); return finish() }
     if (r === 'event') { hud(); return openEvent() }
     const w = C.world(st)
-    if (w) { logs.unshift({ s: fillP(tx(D.WORLD[w.k])), cls: 'w', k: U().world }); logs = logs.slice(0, 3); renderLog(); if (w.hit) flashBat() }
-    else if (Math.random() < 0.42) { const [s, c] = dailyLine(); addLog(fillP(s), c) }
+    if (w) { logs.unshift({ s: fillP(tx(D.WORLD[w.k])), cls: 'w', k: U().world }); logs = logs.slice(0, 3); renderLog(); if (w.hit) flashBat(); holdFor(1600); flashFace('n') }
+    else { const d = dailyLine(); if (d) { addLog(fillP(d[0]), d[1]); holdFor(d[2]); flashFace(d[3]) } }
     hud()
   }
   function flashBat() { const b = $('#bat'); b.animate([{ transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 220 }) }
@@ -132,7 +140,8 @@ window.__jsUp = true
     acc += dt * (window.__dsSpeed || 1)
     const per = fast ? 0.045 : 0.11
     let n = 0
-    while (acc >= per && !paused && !st.end && n++ < 40) { acc -= per; oneDay() }
+    if (performance.now() < holdUntil) { acc = 0; return }
+    while (acc >= per && !paused && !st.end && n++ < 40) { acc -= per; oneDay(); if (performance.now() < holdUntil) { acc = 0; break } }
     if (performance.now() > faceUntil && faceUntil) { faceUntil = 0; face() }
   }
   requestAnimationFrame(t => { lastT = t; loop(t) })
@@ -143,15 +152,18 @@ window.__jsUp = true
     sfx(e.k === 'fight' ? 'slam' : e.k === 'dishes' ? 'dish' : 'paper', { vol: 0.55 })
     $('#evDay').textContent = `${u.date(mo, d)} ・ ${u.dayN(st.day)}`
     $('#evT').textContent = fillP(tx(e.t))
-    $('#evS').textContent = fillP(tx(e.s)).replace('{a}', Math.round(st.h0 * 10)).replace('{b}', Math.round(st.h * 10))
+    $('#evS').textContent = fillP(tx(e.s)).replace('{a}', Math.round(st.h0 * 10)).replace('{b}', Math.round(st.h * 10)).replace('{A}', Math.round(st.h0 * 100)).replace('{B}', Math.round(st.h * 100))
     $('#evHint').textContent = u.chooseHint; $('#evHint').hidden = false
     const box = $('#evO'); box.innerHTML = ''; box.hidden = false; $('#evR').hidden = true
     e.o.forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = fillP(tx(o.t)); b.addEventListener('click', () => pickOpt(i)); box.appendChild(b) })
+    // 早送りを押していた指が選択肢に当たらないよう、開いてしばらくは押せない（見た目も薄くする）
+    const lock = window.__dsFast ? 0 : 450; lockUntil = performance.now() + lock
+    if (lock) { const bs = [...box.children], myEv = ++evRun; box.classList.add('lock'); bs.forEach(b => { b.disabled = true }); setTimeout(() => { if (evRun !== myEv) return; box.classList.remove('lock'); bs.forEach(b => { b.disabled = false }) }, lock) } else box.classList.remove('lock')
     $('#ev').hidden = false
   }
-  let pickRun = 0
+  let pickRun = 0, evRun = 0
   function pickOpt(i) {
-    if (!st || !st.ev || $('#ev').hidden || !$('#evR').hidden) return
+    if (!st || !st.ev || $('#ev').hidden || !$('#evR').hidden || performance.now() < lockUntil) return
     const e = st.ev, myRun = run, id = ++pickRun
     const res = C.choose(st, i)
     sfx('paper', { vol: 0.5 })
@@ -172,11 +184,12 @@ window.__jsUp = true
     $('#flash').style.opacity = 0.85
     setTimeout(() => { if (run !== myRun) return; $('#flash').style.opacity = 0; show('vEnd'); renderEnd(); if (end !== 'marry' && end !== 'stay' && end !== 'notyet') sfx('sad', { vol: 0.6 }); else if (end === 'marry') sfx('sax', { vol: 0.6, delay: 0.3 }) }, window.__dsFast ? 20 : 650)
   }
-  const avg = k => st.day ? st[k + 'Sum'] / st.day : st[k]
+  const avg = k => st.nd ? st[k + 'Sum'] / st.nd : st[k]
+  const endInfo = () => D.endInfo(st.end, st.why)
   function renderEnd(relang) {
-    const u = U(), E = D.ENDS[st.end]
-    $('#ePhoto').style.backgroundImage = `url(${img(E.img)})`
-    $('#eStamp').textContent = E[L]; $('#eDays').textContent = u.endDays(st.day); $('#eLine').textContent = fillP(tx(E.line))
+    const u = U(), E = endInfo()
+    $('#ePhoto').style.backgroundImage = `url(${img(E.img)})`; $('#ePhoto').style.backgroundPosition = `center ${Math.round(E.pos * 100)}%`; $('#eTint').style.background = E.tint || 'none'
+    $('#eStamp').textContent = E[L]; $('#eDays').textContent = u.endDays(st.day); $('#eLine').textContent = fillP(tx(E.line)); $('#eTrait').textContent = fillP(tx(D.traitLine(st.tidy, st.spend)))
     const w = x => u.wari(Math.round(x * 10))
     $('#hP').textContent = w(st.h0); $('#hA').textContent = w(avg('h')); $('#mP').textContent = w(st.m0); $('#mA').textContent = w(avg('m'))
     const mem = $('#eMem'); mem.innerHTML = ''
@@ -189,26 +202,52 @@ window.__jsUp = true
 
   // ---- 共有（結末を1枚の画像に） ----
   let shareP = null
+  // 置いた文字の箱を記録する（検査が、はみ出し・重なりを測る）
+  let shareMeta = null
   async function makeShare() {
-    const u = U(), E = D.ENDS[st.end], W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')
+    const u = U(), E = endInfo(), W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')
+    const meta = { stamp: null, rows: [], texts: [] }
     try { await document.fonts.ready } catch (e) {}
+    const F = (wt, px, fam) => `${wt} ${px}px "${fam || 'Zen Maru Gothic'}"`
+    // 幅に収まる大きさまで下げて書く。置いた左右の端を返す
+    const fitFill = (text, wt, px, fam, maxW, cx, y, color) => { let k = px; x.font = F(wt, k, fam); while (x.measureText(text).width > maxW && k > 18) { k -= 1; x.font = F(wt, k, fam) } const tw = x.measureText(text).width; x.fillStyle = color; x.textAlign = 'center'; x.fillText(text, cx, y); meta.texts.push({ x0: cx - tw / 2, x1: cx + tw / 2 }) }
     x.fillStyle = '#2a2522'; x.fillRect(0, 0, W, H)
     x.fillStyle = '#fbf6ea'; x.fillRect(40, 40, W - 80, H - 80)
-    const ph = await load(E.img); if (ph) { const bx = 70, by = 70, bw = W - 140, bh = 640, s = Math.max(bw / ph.width, bh / ph.height); x.save(); x.beginPath(); x.rect(bx, by, bw, bh); x.clip(); x.drawImage(ph, bx + (bw - ph.width * s) / 2, by + (bh - ph.height * s) / 2, ph.width * s, ph.height * s); x.restore() }
-    x.save(); x.translate(W - 250, 640); x.rotate(-0.14); x.font = '900 64px "Zen Maru Gothic"'; const sw = x.measureText(E[L]).width + 50
-    x.fillStyle = 'rgba(251,246,234,.9)'; x.fillRect(-sw / 2, -50, sw, 96); x.strokeStyle = '#d2452f'; x.lineWidth = 8; x.strokeRect(-sw / 2, -50, sw, 96); x.fillStyle = '#d2452f'; x.textAlign = 'center'; x.fillText(E[L], 0, 22); x.restore()
-    x.textAlign = 'center'; x.fillStyle = '#2a2522'; x.font = '900 76px "Zen Maru Gothic"'; x.fillText(u.endDays(st.day), W / 2, 820)
-    x.font = '600 38px "Klee One"'; x.fillStyle = '#4a3f38'; x.fillText(fillP(tx(E.line)), W / 2, 885)
+    const bx = 70, by = 70, bw = W - 140, bh = 640
+    const ph = await load(E.img)
+    if (ph) { const s = Math.max(bw / ph.width, bh / ph.height), dw = ph.width * s, dh = ph.height * s; x.save(); x.beginPath(); x.rect(bx, by, bw, bh); x.clip(); x.drawImage(ph, bx + (bw - dw) / 2, by + (bh - dh) * E.pos, dw, dh); if (E.tint) { x.fillStyle = E.tint; x.fillRect(bx, by, bw, bh) } x.restore() }
+    // 判子: 文字の幅を測って、写真の右下に収める
+    const label = E[L], ang = -0.14, sh = 96
+    let fs = 64; x.font = F(900, fs); while (x.measureText(label).width + 50 > 760 && fs > 28) { fs -= 2; x.font = F(900, fs) }
+    const sw = x.measureText(label).width + 50, ex = sw / 2 * Math.cos(-ang) + sh / 2 * Math.sin(-ang), ey = sw / 2 * Math.sin(-ang) + sh / 2 * Math.cos(-ang)
+    const cx = Math.min(W - 250, bx + bw - 16 - ex), cy = by + bh - 16 - ey
+    meta.stamp = { x0: cx - ex, x1: cx + ex, y0: cy - ey, y1: cy + ey }
+    x.save(); x.translate(cx, cy); x.rotate(ang); x.font = F(900, fs)
+    x.fillStyle = 'rgba(251,246,234,.9)'; x.fillRect(-sw / 2, -sh / 2, sw, sh); x.strokeStyle = '#d2452f'; x.lineWidth = 8; x.strokeRect(-sw / 2, -sh / 2, sw, sh); x.fillStyle = '#d2452f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label, 0, 3); x.restore()
+    x.textBaseline = 'alphabetic'
+    fitFill(u.endDays(st.day), 900, 76, null, 900, W / 2, 820, '#2a2522')
+    fitFill(fillP(tx(E.line)), 600, 38, 'Klee One', 900, W / 2, 880, '#4a3f38')
+    fitFill(fillP(tx(D.traitLine(st.tidy, st.spend))), 600, 30, 'Klee One', 900, W / 2, 930, '#7a6a5c')
     const w = v => u.wari(Math.round(v * 10))
-    x.font = '700 34px "Zen Maru Gothic"'; x.fillStyle = '#6b5b50'; x.fillText(`${u.house}　${u.promise} ${w(st.h0)}　${u.actual}`, W / 2 - 60, 990); x.fillStyle = '#d2452f'; x.font = '900 46px "Zen Maru Gothic"'; x.fillText(w(avg('h')), W / 2 + 250, 992)
-    x.font = '700 34px "Zen Maru Gothic"'; x.fillStyle = '#6b5b50'; x.fillText(`${u.money}　${u.promise} ${w(st.m0)}　${u.actual}`, W / 2 - 60, 1060); x.fillStyle = '#d2452f'; x.font = '900 46px "Zen Maru Gothic"'; x.fillText(w(avg('m')), W / 2 + 250, 1062)
-    x.fillStyle = '#2a2522'; x.font = '900 44px "Zen Maru Gothic"'; x.fillText(L === 'ja' ? '同棲、何日もつ？' : 'Living Together: How Long?', W / 2, 1200)
-    x.font = '500 28px "Zen Maru Gothic"'; x.fillStyle = '#7a6a5c'; x.fillText('tom3games.com', W / 2, 1250)
+    // 表の1行: 項目・約束・「実際」・赤い数字を左から並べ、全部の幅を測って重ならないように収める
+    const row = (y, lab, pr, ac) => {
+      const gap = 30; let k = 1, ws
+      const measure = () => { x.font = F(700, 34 * k); const a = x.measureText(lab).width, b = x.measureText(`${u.promise} ${pr}`).width, d = x.measureText(u.actual).width; x.font = F(900, 46 * k); return [a, b, d, x.measureText(ac).width] }
+      ws = measure(); while (ws.reduce((p, q) => p + q, 0) + gap * 3 > 900 && k > 0.5) { k -= 0.04; ws = measure() }
+      let sx = (W - (ws.reduce((p, q) => p + q, 0) + gap * 3)) / 2; const r = []
+      x.textAlign = 'left'
+      ;[[lab, 700, '#6b5b50', 34], [`${u.promise} ${pr}`, 700, '#6b5b50', 34], [u.actual, 700, '#6b5b50', 34], [ac, 900, '#d2452f', 46]].forEach(([t, wt, col, px], i) => { x.font = F(wt, px * k); x.fillStyle = col; x.fillText(t, sx, y + (i === 3 ? 2 : 0)); r.push({ x0: sx, x1: sx + ws[i] }); sx += ws[i] + gap })
+      meta.rows.push(r)
+    }
+    row(1010, u.house, w(st.h0), w(avg('h'))); row(1080, u.money, w(st.m0), w(avg('m')))
+    fitFill(L === 'ja' ? '同棲、何日もつ？' : 'Living Together: How Long?', 900, 44, null, 900, W / 2, 1200, '#2a2522')
+    fitFill('tom3games.com', 500, 28, null, 900, W / 2, 1250, '#7a6a5c')
+    shareMeta = meta
     return new Promise(ok => c.toBlob(b => ok(b), 'image/jpeg', 0.9))
   }
   window.__dsShare = () => shareP
   $('#bPost').onclick = async () => {
-    const u = U(), E = D.ENDS[st.end], text = u.share(st.day, E[L], Math.round(st.h0 * 10), Math.round(avg('h') * 10)), blob = await shareP
+    const u = U(), E = endInfo(), text = u.share(st.day, E[L], Math.round(st.h0 * 10), Math.round(avg('h') * 10)), blob = await shareP
     if (window.TM) try { TM.share('x') } catch (e) {}
     if (blob && navigator.share && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
       try { const f = new File([blob], 'dousei-days.jpg', { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: text + ' ' + SITE }); return } } catch (e) { if (e && e.name === 'AbortError') return }
@@ -219,7 +258,7 @@ window.__jsUp = true
   function toast(s) { const t = $('#toast'); t.textContent = s; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => { t.hidden = true }, 2600) }
 
   // ---- 検査用 ----
-  window.DSG = { get st() { return st }, D, C, played, begin, pickOpt, finish, get paused() { return paused }, setLang: l => { L = l; applyLang() }, show }
+  window.DSG = { toast, fillP, setThem: t => { st.them = t }, get st() { return st }, get shareMeta() { return shareMeta }, makeShare, D, C, played, begin, pickOpt, finish, get paused() { return paused }, setLang: l => { L = l; applyLang() }, show }
 
   // ---- 読み込み ----
   applyLang(); show('vTitle')

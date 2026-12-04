@@ -23,24 +23,44 @@ window.DS_DATA = (function () {
   // 世間の目（言う人・一言）。同じ事でも性別で言われ方が変わる
   const WORLD = {
     mPayLess: T('友達「男なのに{p}に払わせてんの？」', 'Friend: "A man letting {p} pay?"'),
-    mPayMore: T('親「男が多めに出すのは当たり前」', 'Parent: "Of course the man pays more"'),
+    mPayMore: T('友達「お前ばっかり払ってない？ 財布扱いされてるぞ」', 'Friend: "You always pay. You are the wallet"'),
     mHouse: T('同僚「家のことまでやってんの？尻に敷かれてるな」', 'Coworker: "Doing chores too? Whipped"'),
     mHouseLess: T('SNS「家事しない男、ありえない」', 'Online: "Men who skip chores? No way"'),
     mAny: T('親「で、結婚はいつ？」', 'Parent: "So when is the wedding?"'),
     fHouseLess: T('親「女の子なんだから料理くらいしなさい」', 'Parent: "You are a girl. At least cook"'),
     fPayMore: T('友達「なんで{p}に払わせないの？」', 'Friend: "Why are you not making {p} pay?"'),
-    fHouse: T('親「えらいね。いいお嫁さんになるよ」', 'Parent: "Good girl. You will make a fine wife"'),
+    fHouse: T('親「家のことばっかりで、仕事は大丈夫なの？」', 'Parent: "All that housework. Is work okay?"'),
     fPayLess: T('SNS「割り勘できない女、ありえない」', 'Online: "Women who will not split? No way"'),
     fAny: T('親戚「子どもはまだ？」', 'Relative: "No kids yet?"'),
   }
+  // pos: 写真の縦の切り取り位置（0=上・1=下）。tint: 写真に重ねる色。同じ写真から場面を出し分ける
   const ENDS = {
-    marry: { img: 'end_ring', ja: '結婚', en: 'Married', line: T('指輪は、{p}の指にぴったりだった', 'The ring fit {p} perfectly') },
-    notyet: { img: 'end_stay', ja: 'もう少し考えたい', en: 'Not yet', line: T('{p}「……もう少しだけ、考えさせて」', '{p}: "...Give me a little more time"') },
-    stay: { img: 'end_stay', ja: 'このまま同棲', en: 'Still together', line: T('来年も、同じ部屋で', 'Same flat, another year') },
-    apart: { img: 'end_letter', ja: '円満に解消', en: 'Parted kindly', line: T('二人とも、少しほっとした顔をしていた', 'You both looked a little relieved') },
-    letter: { img: 'end_letter', ja: '置き手紙', en: 'A note on the table', line: T('朝起きたら、テーブルに合鍵と手紙があった', 'In the morning: a key and a note on the table') },
-    burnout: { img: 'end_burnout', ja: '擦り切れ', en: 'Burned out', line: T('あなたは、そっとスーツケースを閉じた', 'You quietly zipped up your suitcase') },
-    breakup: { img: 'end_letter', ja: '大喧嘩で破局', en: 'Broke up', line: T('最後の喧嘩は、靴下の向きだった', 'The last fight was about socks') },
+    marry: { img: 'end_ring', pos: 0.5, ja: '結婚', en: 'Married', line: T('指輪は、{p}の指にぴったりだった', 'The ring fit {p} perfectly') },
+    notyet: { img: 'end_stay', pos: 0.96, ja: 'もう少し考えたい', en: 'Not yet', line: T('{p}「……もう少しだけ、考えさせて」', '{p}: "...Give me a little more time"'),
+      by: { love: { line: T('{p}「好きだよ。でも、まだ決めきれない」', '{p}: "I love you. I just cannot decide yet"') },
+        me: { line: T('{p}「あなた、疲れ切った顔してる。まず休もう」', '{p}: "You look worn out. Rest first"') },
+        pt: { line: T('{p}「いま、{I}に余裕がなくて……ごめん」', '{p}: "I have no room in my head right now... sorry"') } } },
+    stay: { img: 'end_stay', pos: 0.55, ja: 'このまま同棲', en: 'Still together', line: T('来年も、同じ部屋で', 'Same flat, another year') },
+    apart: { img: 'end_letter', pos: 0.3, ja: '円満に解消', en: 'Parted kindly', line: T('二人とも、少しほっとした顔をしていた', 'You both looked a little relieved') },
+    letter: { img: 'end_letter', pos: 0.85, ja: '置き手紙', en: 'A note on the table', line: T('朝起きたら、テーブルに合鍵と手紙があった', 'In the morning: a key and a note on the table') },
+    burnout: { img: 'end_burnout', pos: 0.5, ja: '擦り切れ', en: 'Burned out', line: T('あなたは、そっとスーツケースを閉じた', 'You quietly zipped up your suitcase') },
+    breakup: { img: 'end_letter', pos: 0.85, tint: 'rgba(15,18,30,.38)', ja: '大喧嘩で破局', en: 'Broke up', line: T('最後の喧嘩は、靴下の向きだった', 'The last fight was about socks'),
+      by: { refuse: { ja: '破局', line: T('{p}「ごめん。その言葉は、もう受け取れない」', '{p}: "Sorry. I cannot take those words anymore"') },
+        cold: { ja: '破局', line: T('{p}「来年もこのまま、は……無理かな」', '{p}: "Another year like this... I cannot"') } } },
+  }
+  const TRAIT = { zubora: T('ずぼら', 'messy'), kirei: T('きれい好き', 'a neat freak'), rouhi: T('浪費家', 'a big spender'), kenyaku: T('倹約家', 'frugal') }
+  // 結果に出す、相手の見えなかった性格
+  function traitLine(tidy, spend) {
+    const a = TRAIT[tidy], b = TRAIT[spend]
+    if (!a && !b) return T('{p}は、家事もお金もごく普通の人だった', '{p} was perfectly average about chores and money')
+    if (a && b) return T(`{p}は${a.ja}で${b.ja}だった`, `{p} was ${a.en} and ${b.en}`)
+    const x = a || b
+    return T(`{p}は${x.ja}だった`, `{p} was ${x.en}`)
+  }
+  // 結末の名前・一行（理由つき）
+  function endInfo(end, why) {
+    const E = ENDS[end], v = E.by && why && E.by[why]
+    return { img: E.img, pos: E.pos, tint: E.tint || '', ja: (v && v.ja) || E.ja, en: (v && v.en) || E.en, line: (v && v.line) || E.line }
   }
   const UI = {
     ja: {
@@ -50,7 +70,7 @@ window.DS_DATA = (function () {
       dayN: n => `${n}日目`, date: (mo, d) => `${mo}月${d}日`, gauge: 'あなたの余裕', split: (a, b) => `家事 あなた${a}割 ／ お金 あなた${b}割`, fast: '早送り', world: '世間の目',
       endDays: n => `同棲 ${n}日`, promise: '約束', actual: '実際', memories: '思い出', again: 'もう一回', post: 'Xでポスト', youWere: (a, b) => `あなた（${a}）と${b}`,
       share: (n, end, a, b) => `同棲、何日もつ？で${n}日、結末は「${end}」でした。家事は約束${a}割、実際${b}割。 #同棲何日もつ #同棲シミュレーター`,
-      saved: '画像を保存しました。Xの投稿に添えてください', chooseHint: 'どうする？',
+      saved: '画像を保存しました。Xの投稿に添えてください', chooseHint: 'どうする？', credit: '音: StarNinjas・rubberduck・Kenney（CC0）、Wikimedia Commons（Public domain）',
     },
     en: {
       t1: 'Living Together:', t2: 'How Long?', sub: 'Chores and money. Who carries what? Watch a year fly by', start: 'Move in', howto: 'How to play', close: 'Close', load: 'Tidying up the flat',
@@ -58,9 +78,9 @@ window.DS_DATA = (function () {
       note: 'Everyone here is fictional', setupT: 'House Rules', you: 'You', them: 'Partner', male: 'Man', female: 'Woman', house: 'Chores', money: 'Money', youHold: 'you carry', wari: n => `${n * 10}%`, go: 'Move in with these rules',
       dayN: n => `Day ${n}`, date: (mo, d) => `${['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mo]} ${d}`, gauge: 'Your energy', split: (a, b) => `Chores: you ${a * 10}% / Money: you ${b * 10}%`, fast: 'Faster', world: 'The world says',
       endDays: n => `${n} days together`, promise: 'Promised', actual: 'Actually', memories: 'Moments', again: 'Again', post: 'Post on X', youWere: (a, b) => `You (${a}) and ${b}`,
-      share: (n, end, a, b) => `Living Together: How Long? ${n} days, ending: "${end}". Chores promised ${a * 10}%, actually ${b * 10}%. #同棲何日もつ #同棲シミュレーター`,
-      saved: 'Image saved. Attach it to your post on X', chooseHint: 'What do you do?',
+      share: (n, end, a, b) => `Living Together: How Long? ${n} days, ending: "${end}". Chores promised ${a * 10}%, actually ${b * 10}%. #同棲何日もつ #同棲シミュレーター #LivingTogether #cohabitation`,
+      saved: 'Image saved. Attach it to your post on X', chooseHint: 'What do you do?', credit: 'Sound: StarNinjas, rubberduck, Kenney (CC0), Wikimedia Commons (public domain)',
     },
   }
-  return { NAME, CHORE, PAY, HINT, SIGN, WORLD, ENDS, UI }
+  return { NAME, CHORE, PAY, HINT, SIGN, WORLD, ENDS, UI, traitLine, endInfo }
 })()

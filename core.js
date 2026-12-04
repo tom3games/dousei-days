@@ -7,12 +7,12 @@
   const N = {
     DAYS: 365, PROPOSE: 360,
     BASE: 0.585, K: 1.2, LOAD_H: 0.9, LOAD_M: 0.45, UNF_H: 1.6, UNF_M: 0.8, SLACK: 0.06,
-    LOVE_DECAY: 0.02, LOVE_LOW: 0.08, LOVE_UP: 0.03,
+    LOVE_DECAY: 0.02, LOVE_LOW: 0.08, LOVE_UP: 0.03, COLD_AT: 50, COLD_DECAY: 0.08, COLD2_AT: 35, COLD2_DECAY: 0.14,
     MARRY_LOVE: 60, KEEP_LOVE: 40,
   }
   // 相手の性格（見えない）。家事のずれと、お金のずれ
-  const TIDY = { zubora: 0.0012, futsu: 0.0003, kirei: -0.0009 }
-  const SPEND = { rouhi: 0.0006, futsu: 0.0001, kenyaku: -0.0005 }
+  const TIDY = { zubora: 0.0009, futsu: 0.0002, kirei: -0.0007 }
+  const SPEND = { rouhi: 0.0004, futsu: 0.00008, kenyaku: -0.00032 }
 
   // 出来事。from〜to のどこかで1回。o: 選択肢（t: ボタン・r: その後の一行・fx: 効き目。関数なら状態を見て決める）
   // {p} は相手の名前。me=あなたの余裕・pt=相手の余裕・love=仲・h=家事のあなたの割合・m=お金のあなたの割合・face=相手の顔
@@ -21,7 +21,7 @@
       o: [{ t: T('黙って洗う', 'Quietly wash them'), r: T('{p}「あ、ありがと」', '{p}: "Oh, thanks"'), fx: { me: -3, pt: 2, h: 0.05, face: 'h' } },
         { t: T('「洗って」と頼む', 'Ask {p} to wash up'), r: T('{p}「……今やろうと思ってた」', '{p}: "...I was about to"'), fx: { love: -3, pt: -3, h: -0.03, face: 'c' } },
         { t: T('明日でいい', 'Tomorrow is fine'), r: T('次の日、皿が倍になった', 'Next day, twice the dishes'), fx: s => ({ me: -2, pt: s.tidy === 'kirei' ? -7 : 0, love: -2, face: s.tidy === 'kirei' ? 'c' : 'n' }) }] },
-    { k: 'rent', from: 24, to: 34, t: T('家賃の振込日', 'Rent day'), s: T('今月はちょっと苦しい', 'Money is a bit tight this month'),
+    { k: 'rent', from: 58, to: 68, t: T('家賃の振込日', 'Rent day'), s: T('今月はちょっと苦しい', 'Money is a bit tight this month'),
       o: [{ t: T('決めた通りに払う', 'Pay as agreed'), r: T('いつも通り', 'Same as always'), fx: { face: 'n' } },
         { t: T('今月は多めに出す', 'Cover more this month'), r: T('{p}「助かる……」', '{p}: "That helps..."'), fx: { m: 0.08, me: -4, love: 4, face: 'h' } },
         { t: T('「今月きつい」と言う', 'Say "I am short"'), r: T('{p}「……先月もそれ言ってなかった？」', '{p}: "...Did you not say that last month?"'), fx: { m: -0.08, pt: -5, love: -3, face: 'c' } }] },
@@ -37,7 +37,7 @@
       o: [{ t: T('{p}のやり方に合わせる', 'Do it their way'), r: T('三つ折りを覚えた', 'You learned the three-fold'), fx: { me: -5, pt: 3, love: 2, face: 'h' } },
         { t: T('自分のやり方を通す', 'Stick to your way'), r: T('{p}が黙ってたたみ直した', '{p} silently refolded them'), fx: { pt: -6, love: -4, h: -0.02, face: 'c' } },
         { t: T('「もう、たたまなくてよくない？」', '"Why fold at all?"'), r: s => s.lastRoll < 0.5 ? T('二人で笑った。カゴから直接着る生活が始まった', 'You both laughed. Clothes straight from the basket now') : T('{p}「そういうとこだよ」', '{p}: "That is exactly the problem"'), fx: s => s.lastRoll < 0.5 ? { love: 6, me: 2, pt: 2, face: 'h' } : { love: -6, pt: -3, face: 'c' } }] },
-    { k: 'talk1', from: 74, to: 80, talk: true, t: T('家事の話し合い', 'A talk about chores'), s: T('約束はあなたが{a}割。今は{b}割', 'You promised {a}0%. Now you do {b}0%'),
+    { k: 'talk1', from: 74, to: 80, talk: true, t: T('家事の話し合い', 'A talk about chores'), s: T('約束はあなたが{a}割。今は{b}割', 'You promised {A}%. Now you do {B}%'),
       o: [{ t: T('分担表を作り直す', 'Remake the chore chart'), r: T('冷蔵庫の表が新しくなった', 'A new chart on the fridge'), fx: s => ({ h: s.h0 - s.h, love: Math.abs(s.h - s.h0) > 0.12 ? -4 : 0, me: s.h > s.h0 ? 5 : -2, pt: s.h < s.h0 ? 5 : -2, face: 'n' }) },
         { t: T('今のままでいい', 'Keep it as is'), r: T('話し合いは5分で終わった', 'The talk was over in five minutes'), fx: { face: 'n' } },
         { t: T('家事代行を月2回頼む', 'Hire a cleaner twice a month'), r: T('部屋はきれい。財布は薄い', 'Clean flat. Thin wallets'), fx: s => ({ h: (0.5 - s.h) * 0.5, me: 6, pt: 6, m: 0.02, love: 2, face: 'h' }) }] },
@@ -46,12 +46,12 @@
         { t: T('手料理でお祝い', 'Cook a special dinner'), r: T('ちょっと焦げた。{p}は全部食べた', 'A little burnt. {p} ate it all'), fx: { h: 0.03, me: -2, love: 7, pt: 4, face: 'h' } },
         { t: T('コンビニのケーキを2つ', 'Two convenience-store cakes'), r: T('{p}「……うん、おいしいね」', '{p}: "...Yeah, it is good"'), fx: { love: -5, pt: -3, face: 'c' } }] },
     { k: 'fight', from: 112, to: 160, t: T('夜中2時、大喧嘩', 'A huge fight at 2 a.m.'), s: T('きっかけは「言い方」', 'It started with "the way you said it"'),
-      o: [{ t: T('先に謝る', 'Apologize first'), r: T('{p}「……私も言いすぎた」', '{p}: "...I went too far too"'), fx: { me: -6, love: 6, pt: 3, face: 'n' } },
+      o: [{ t: T('先に謝る', 'Apologize first'), r: T('{p}「……{I}も言いすぎた」', '{p}: "...I went too far too"'), fx: { me: -6, love: 6, pt: 3, face: 'n' } },
         { t: T('朝まで話し合う', 'Talk until morning'), r: s => s.love > 45 ? T('朝日の中で、二人で笑った', 'You laughed together at sunrise') : T('朝、どちらも口をきかなかった', 'Neither of you spoke in the morning'), fx: s => s.love > 45 ? { me: -4, pt: -4, love: 10, face: 'h' } : { me: -6, pt: -6, love: -8, face: 'c' } },
         { t: T('寝る（明日に回す）', 'Sleep on it'), r: T('朝、{p}はもう出かけていた', 'In the morning, {p} had already left'), fx: { love: -7, pt: -3, face: 'c' } }] },
     { k: 'meSick', from: 128, to: 175, t: T('あなたが風邪をひいた', 'You caught a cold'), s: T('喉が痛い。体が重い', 'Sore throat. Heavy body'),
       o: [{ t: T('「大丈夫」と言って家事もやる', 'Say "I am fine" and do chores'), r: T('3日長引いた', 'It dragged on three days longer'), fx: { me: -10, h: 0.03, face: 'n' } },
-        { t: T('素直に{p}に甘える', 'Let {p} take care of you'), r: s => s.pt > 40 ? T('{p}がうどんを作ってくれた', '{p} made you udon') : T('{p}「……私も疲れてるんだけど」', '{p}: "...I am tired too, you know"'), fx: s => s.pt > 40 ? { me: 8, pt: -4, love: 6, face: 'h' } : { me: 3, pt: -8, love: -4, face: 'c' } },
+        { t: T('素直に{p}に甘える', 'Let {p} take care of you'), r: s => s.pt > 40 ? T('{p}がうどんを作ってくれた', '{p} made you udon') : T('{p}「……{I}も疲れてるんだけど」', '{p}: "...I am tired too, you know"'), fx: s => s.pt > 40 ? { me: 8, pt: -4, love: 6, face: 'h' } : { me: 3, pt: -8, love: -4, face: 'c' } },
         { t: T('実家に帰って寝る', 'Go back to your parents to rest'), r: T('{p}「家のこと、一人でやったよ」', '{p}: "I did all the housework alone"'), fx: { me: 9, pt: -6, love: -3, face: 'c' } }] },
     { k: 'sofa', from: 150, to: 195, t: T('ソファを買い替えたい', 'Time for a new sofa'), s: T('{p}が12万円のソファを見つけてきた', '{p} found a 120,000 yen sofa'),
       o: [{ t: T('割り勘で買う', 'Split it'), r: T('座り心地は最高', 'Very comfy'), fx: { me: 2, pt: 2, love: 2, face: 'h' } },
@@ -61,7 +61,7 @@
       o: [{ t: T('いいよ。料理も作る', 'Sure. You will cook'), r: T('{p}の友達に「いい人だね」と言われた', 'Their friends said you are a keeper'), fx: { me: -6, h: 0.02, love: 6, pt: 5, face: 'h' } },
         { t: T('いいよ。自分は出かける', 'Sure. You will go out'), r: T('帰ったら、グラスが12個シンクにあった', 'You came home to 12 glasses in the sink'), fx: { me: -2, love: 1, face: 'n' } },
         { t: T('家は二人の場所にしたい', 'Home is for the two of you'), r: T('{p}「……分かった」', '{p}: "...Fine"'), fx: { pt: -6, love: -4, face: 'c' } }] },
-    { k: 'talk2', from: 196, to: 204, talk: true, t: T('2回目の家事の話し合い', 'Second talk about chores'), s: T('約束はあなたが{a}割。今は{b}割', 'You promised {a}0%. Now you do {b}0%'),
+    { k: 'talk2', from: 196, to: 204, talk: true, t: T('2回目の家事の話し合い', 'Second talk about chores'), s: T('約束はあなたが{a}割。今は{b}割', 'You promised {A}%. Now you do {B}%'),
       o: [{ t: T('分担表を作り直す', 'Remake the chore chart'), r: T('冷蔵庫の表が2枚目になった', 'The fridge chart is now version two'), fx: s => ({ h: s.h0 - s.h, love: Math.abs(s.h - s.h0) > 0.12 ? -5 : 0, me: s.h > s.h0 ? 5 : -2, pt: s.h < s.h0 ? 5 : -2, face: 'n' }) },
         { t: T('今のままでいい', 'Keep it as is'), r: T('冷蔵庫の表は黄ばんできた', 'The fridge chart is turning yellow'), fx: { face: 'n' } },
         { t: T('お金の分け方も見直す', 'Rethink the money too'), r: T('家計簿アプリを入れた。3日で開かなくなった', 'You installed a budgeting app. Gave up in three days'), fx: s => ({ m: s.m0 - s.m, h: (s.h0 - s.h) * 0.5, love: -2, face: 'n' }) }] },
@@ -81,6 +81,18 @@
       o: [{ t: T('気にしない', 'Let it go'), r: T('ただの同窓会の連絡だった（後で知った）', 'Just a reunion notice (you found out later)'), fx: { me: -3, face: 'n' } },
         { t: T('「誰から？」と聞く', 'Ask who it was'), r: T('{p}「同窓会の幹事。見る？」', '{p}: "The reunion host. Want to see?"'), fx: { love: 1, face: 'n' } },
         { t: T('寝ている間に見る', 'Check it while they sleep'), r: T('ばれた', 'You got caught'), fx: { love: -14, pt: -8, face: 'c' } }] },
+    { k: 'ptCook', from: 20, to: 50, t: T('{p}が夕飯を作ると言い出した', '{p} offers to cook dinner'), s: T('ふだんはあなたの番の日', 'On a night that is normally yours'),
+      o: [{ t: T('甘えて任せる', 'Gladly let them'), r: T('{p}の肉じゃがは、少ししょっぱかった。おいしかった', '{p}\'s stew was a bit salty. It was good'), fx: { me: 5, pt: -3, love: 6, h: -0.04, face: 'h' } },
+        { t: T('一緒に作る', 'Cook together'), r: T('狭い台所で、肩がぶつかった', 'Shoulders bumped in the small kitchen'), fx: { me: -1, pt: 2, love: 7, face: 'h' } },
+        { t: T('「疲れてるでしょ、やるよ」と断る', '"You look tired, I will do it"'), r: T('{p}「……そっか」', '{p}: "...Okay"'), fx: { me: -4, pt: 3, love: -2, face: 'n' } }] },
+    { k: 'ptRent', from: 85, to: 130, t: T('{p}が今月は多めに出すと言った', '{p} offers to pay more this month'), s: T('{p}「臨時収入があったから」', '{p}: "I got a little extra pay"'),
+      o: [{ t: T('素直に受け取る', 'Accept it'), r: T('{p}「たまには、かっこつけさせて」', '{p}: "Let me show off once in a while"'), fx: { m: -0.07, me: 4, pt: -2, love: 5, face: 'h' } },
+        { t: T('「半分ずつにしよう」', '"Let us split it"'), r: T('結局いつも通りになった。{p}は少し笑った', 'It ended up as usual. {p} smiled a little'), fx: { love: 2, face: 'n' } },
+        { t: T('「悪いから、次は自分が出す」', '"Then I will cover the next one"'), r: T('貸し借りの話になった', 'It turned into a talk about who owes what'), fx: { m: 0.04, me: -3, love: -1, face: 'n' } }] },
+    { k: 'ptSorry', from: 135, to: 190, t: T('{p}が先に謝ってきた', '{p} apologizes first'), s: T('昨日の喧嘩の話。{p}「……言い方、悪かった」', 'About yesterday\'s fight. {p}: "...I said it badly"'),
+      o: [{ t: T('「こっちも悪かった」', '"I was wrong too"'), r: T('二人で、同じタイミングで吹き出した', 'You both burst out laughing at the same moment'), fx: { me: 2, pt: 2, love: 8, face: 'h' } },
+        { t: T('許す。でも少しもやもやする', 'Forgive, but still a little sour'), r: T('夕飯は静かだった。皿は一緒に洗った', 'A quiet dinner. You washed up together'), fx: { love: 3, face: 'n' } },
+        { t: T('「別に」と流す', 'Brush it off with "Whatever"'), r: T('{p}は、それ以上なにも言わなかった', '{p} said nothing more'), fx: { love: -4, pt: -3, face: 'c' } }] },
   ]
   const PROPOSE = { k: 'propose', t: T('同棲して1年', 'One year together'), s: T('この先、どうする？', 'What comes next?'),
     o: [{ t: T('プロポーズする', 'Propose'), end: 'propose' }, { t: T('来年もこのままで', 'Keep things as they are'), end: 'stay' }, { t: T('別々に暮らそうと言う', 'Suggest living apart'), end: 'apart' }] }
@@ -95,12 +107,12 @@
     for (let i = 1; i < chosen.length; i++) if (chosen[i].day <= chosen[i - 1].day + 3) chosen[i].day = chosen[i - 1].day + 4
     const h0 = cl(o.h0 ?? 0.5, 0, 1), m0 = cl(o.m0 ?? 0.5, 0, 1)
     return { r, day: 0, me: 100, pt: 100, love: 72, h: h0, m: m0, h0, m0, tidy, spend, you: o.you || 'm', them: o.them || 'f',
-      queue: chosen, picks: [], end: null, worldAt: 30 + Math.floor(r() * 20), lastRoll: 0, hSum: 0, mSum: 0 }
+      queue: chosen, picks: [], end: null, why: null, nd: 0, worldAt: 30 + Math.floor(r() * 20), lastRoll: 0, hSum: 0, mSum: 0 }
   }
   // 1日進める。戻り値: 'event'（今日は出来事）・'end'・null
   function step(s) {
     if (s.end) return 'end'
-    s.day++
+    s.day++; s.nd++
     const nz = () => (s.r() - 0.5) * 0.002
     s.h = cl(s.h + TIDY[s.tidy] + nz(), 0.05, 0.95); s.m = cl(s.m + SPEND[s.spend] + nz(), 0.05, 0.95)
     s.hSum += s.h; s.mSum += s.m
@@ -109,7 +121,7 @@
     const unfPt = Math.max(0, s.h0 - s.h - N.SLACK) * N.UNF_H + Math.max(0, s.m0 - s.m - N.SLACK) * N.UNF_M
     // 背負う量の2乗で削れる（半々ならほぼ減らない・8割持つと4か月で尽きる）
     s.me = cl(s.me + N.BASE - N.K * loadMe * loadMe - unfMe, 0, 100); s.pt = cl(s.pt + N.BASE - N.K * loadPt * loadPt - unfPt, 0, 100)
-    s.love = cl(s.love - N.LOVE_DECAY - (s.me < 30 || s.pt < 30 ? N.LOVE_LOW : 0) + (s.me > 70 && s.pt > 70 ? N.LOVE_UP : 0), 0, 100)
+    s.love = cl(s.love - N.LOVE_DECAY - (s.love < N.COLD_AT ? N.COLD_DECAY : 0) - (s.love < N.COLD2_AT ? N.COLD2_DECAY : 0) - (s.me < 30 || s.pt < 30 ? N.LOVE_LOW : 0) + (s.me > 70 && s.pt > 70 ? N.LOVE_UP : 0), 0, 100)
     if (checkEnd(s)) return 'end'
     if (s.day >= N.PROPOSE) { s.ev = PROPOSE; return 'event' }
     const q = s.queue[0]; if (q && q.day <= s.day) { s.queue.shift(); s.ev = q.e; return 'event' }
@@ -118,14 +130,20 @@
   function checkEnd(s) {
     if (s.me <= 0) s.end = 'burnout'
     else if (s.pt <= 0) s.end = 'letter'
-    else if (s.love <= 0) s.end = 'breakup'
+    else if (s.love <= 0) { s.end = 'breakup'; s.why = 'fight' }
     return !!s.end
   }
   // 出来事で選ぶ。戻り値: { line, fx }
   function choose(s, i) {
     const e = s.ev, o = e.o[i]; s.ev = null
     if (e === PROPOSE) {
-      if (o.end === 'propose') s.end = s.love >= N.MARRY_LOVE && s.me >= 20 && s.pt >= 20 ? 'marry' : s.love >= N.KEEP_LOVE ? 'notyet' : 'breakup'
+      // 1年もった日は365日目。結末の理由（why）は結果の一行を出し分ける
+      s.day = N.DAYS
+      if (o.end === 'propose') {
+        if (s.love >= N.MARRY_LOVE && s.me >= 20 && s.pt >= 20) s.end = 'marry'
+        else if (s.love >= N.KEEP_LOVE) { s.end = 'notyet'; s.why = s.love < N.MARRY_LOVE ? 'love' : s.me < 20 ? 'me' : 'pt' }
+        else { s.end = 'breakup'; s.why = 'refuse' }
+      } else if (o.end === 'stay' && s.love < N.KEEP_LOVE) { s.end = 'breakup'; s.why = 'cold' }
       else s.end = o.end
       s.picks.push({ day: s.day, k: e.k, i }); return { line: null, fx: {} }
     }
@@ -138,16 +156,15 @@
     checkEnd(s)
     return { line, fx }
   }
-  // 世間の目（性別で言われることが変わる。どちらにも言われる）。返すのはキー
+  // 世間の目。言われることは性別で変わるが、減る量は同じ（状況だけで決まる）。返すのはキー
+  const WORLD_HIT = { PayLess: -4, PayMore: -2, House: -2, HouseLess: -3, Any: -1 }
   function world(s) {
     if (s.day < s.worldAt) return null
     s.worldAt = s.day + 38 + Math.floor(s.r() * 25)
-    const k = s.you === 'm'
-      ? (s.m < 0.45 ? 'mPayLess' : s.m > 0.62 ? 'mPayMore' : s.h > 0.6 ? 'mHouse' : s.h < 0.4 ? 'mHouseLess' : 'mAny')
-      : (s.h < 0.4 ? 'fHouseLess' : s.m > 0.6 ? 'fPayMore' : s.h > 0.6 ? 'fHouse' : s.m < 0.4 ? 'fPayLess' : 'fAny')
-    const hit = { mPayLess: -4, mPayMore: 0, mHouse: -2, mHouseLess: -2, mAny: -1, fHouseLess: -4, fPayMore: -3, fHouse: 0, fPayLess: -2, fAny: -1 }[k]
+    const sit = s.m < 0.4 ? 'PayLess' : s.m > 0.6 ? 'PayMore' : s.h > 0.6 ? 'House' : s.h < 0.4 ? 'HouseLess' : 'Any'
+    const k = (s.you === 'm' ? 'm' : 'f') + sit, hit = WORLD_HIT[sit]
     s.me = cl(s.me + hit, 0, 100)
     return { k, hit }
   }
-  root.DS = { N, EVENTS, PROPOSE, TIDY, SPEND, rng, newGame, step, choose, world, checkEnd }
+  root.DS = { N, EVENTS, PROPOSE, TIDY, SPEND, WORLD_HIT, rng, newGame, step, choose, world, checkEnd }
 })(typeof window !== 'undefined' ? window : globalThis)
