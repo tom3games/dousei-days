@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { serve, open, Recorder, mix, encode, inspect, stills } from '../../_shared/promo-film.mjs'
 
 const ROOT = new URL('..', import.meta.url).pathname
-const SLUG = 'dousei-days', SEED = +(process.env.SEED || 248)
+const SLUG = 'dousei-days', SEED = +(process.env.SEED || 248), CLEAN = !!process.env.CLEAN   // CLEAN=1: 字幕と締めを焼かない（横長に組む用）
 const TMP = process.env.FRAMES || join(tmpdir(), `${SLUG}-frames-${Date.now()}`)
 const OUT_DIR = join(homedir(), 'Desktop/バカゲー動画'); mkdirSync(OUT_DIR, { recursive: true })
 
@@ -55,9 +55,9 @@ const rec = new Recorder(p, TMP)
 const segs = []; let sid = 0
 const seg = async (name, cond, o = {}) => { const id = ++sid; const t0 = rec.sec; await rec.run(tick, { max: 30 * (o.max || 60), ff: !!o.ff, arg: { cond, id } }); segs.push([name, o.ff ? 'ff' : 'rec', +t0.toFixed(2), +rec.sec.toFixed(2)]); console.log(name, rec.sec.toFixed(2)) }
 
-await p.evaluate(() => window.__film.cap('家事もお金も<br>テキトーに答えて同棲した結果', '44%'))
+if (!CLEAN) await p.evaluate(() => window.__film.cap('家事もお金も<br>テキトーに答えて同棲した結果', '44%'))
 await seg('題名', 'vis("#quiz")', { max: 4 })
-await p.evaluate(() => window.__film.cap('家事もお金も<br>テキトーに答えて同棲した結果', '3%'))
+if (!CLEAN) await p.evaluate(() => window.__film.cap('家事もお金も<br>テキトーに答えて同棲した結果', '3%'))
 await seg('質問1〜4', '+$("#qN").textContent.split("/")[0]>=5', { max: 8 })
 await p.evaluate(() => window.__film.cap(''))
 await seg('ff 質問', 'vis("#qType")', { ff: true, max: 20 })
@@ -69,14 +69,14 @@ await seg('ff 喧嘩まで', 'st.ev && st.ev.k==="fight" && vis("#evO")', { ff: 
 await seg('大喧嘩', 'st.picks.length>=6 && !vis("#ev") && N(6)', { max: 12 })
 await seg('ff 結末の直前', 'st.end', { ff: true, max: 200 })
 await seg('結末', 'vis("#vEnd") && N(150)', { max: 10 })
-await p.evaluate(() => { const c = document.createElement('div'); c.textContent = '同棲、何日もつ？'; c.style.cssText = "position:fixed;left:0;right:0;top:40%;z-index:99998;text-align:center;font:900 46px 'Zen Maru Gothic',sans-serif;color:#fff;-webkit-text-stroke:3px #2a2522;paint-order:stroke;text-shadow:0 4px 0 rgba(0,0,0,.4);pointer-events:none"; document.body.appendChild(c); const d = document.createElement('div'); d.textContent = 'tom3games.com'; d.style.cssText = "position:fixed;left:0;right:0;top:49%;z-index:99998;text-align:center;font:900 22px 'Zen Maru Gothic',sans-serif;color:#fff;-webkit-text-stroke:2px #2a2522;paint-order:stroke;pointer-events:none"; document.body.appendChild(d); const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;z-index:99997;background:rgba(20,16,14,.86)'; document.body.appendChild(v) })
-await seg('題名の一枚', 'N(48)', { max: 3 })
-console.log(JSON.stringify(segs))
+if (!CLEAN) await p.evaluate(() => { const c = document.createElement('div'); c.textContent = '同棲、何日もつ？'; c.style.cssText = "position:fixed;left:0;right:0;top:40%;z-index:99998;text-align:center;font:900 46px 'Zen Maru Gothic',sans-serif;color:#fff;-webkit-text-stroke:3px #2a2522;paint-order:stroke;text-shadow:0 4px 0 rgba(0,0,0,.4);pointer-events:none"; document.body.appendChild(c); const d = document.createElement('div'); d.textContent = 'tom3games.com'; d.style.cssText = "position:fixed;left:0;right:0;top:49%;z-index:99998;text-align:center;font:900 22px 'Zen Maru Gothic',sans-serif;color:#fff;-webkit-text-stroke:2px #2a2522;paint-order:stroke;pointer-events:none"; document.body.appendChild(d); const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;z-index:99997;background:rgba(20,16,14,.86)'; document.body.appendChild(v) })
+if (!CLEAN) await seg('題名の一枚', 'N(48)', { max: 3 })
+console.log(JSON.stringify(segs)); if (CLEAN) (await import('node:fs')).writeFileSync(join(TMP, 'segs.json'), JSON.stringify(segs))
 const log = await p.evaluate(() => ({ rec: window.__film.rec, gains: window.__film.gains, end: DSG.st.end, day: DSG.st.day, picks: DSG.st.picks.map(x => x.k + ':' + x.i) }))
 console.log(JSON.stringify({ end: log.end, day: log.day, picks: log.picks }), errs)
 await b.close(); srv.close()
 const dur = rec.sec
-const wav = join(TMP, 'mix.wav'), out = join(OUT_DIR, `${SLUG}-x-1080x1920.mp4`)
+const wav = join(TMP, 'mix.wav'), out = CLEAN ? join(TMP, 'portrait.mp4') : join(OUT_DIR, `${SLUG}-x-1080x1920.mp4`)
 mix({ rec: log.rec, gains: log.gains, dur, root: ROOT, out: wav })
 encode({ frames: TMP, wav, out })
 console.log(JSON.stringify({ out, info: inspect(out), stills: stills(out, [1, 4, 8, 12, dur / 2, dur - 5, dur - 0.8], join(TMP, 'still')) }, null, 1))
